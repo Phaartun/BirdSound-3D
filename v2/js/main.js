@@ -253,7 +253,8 @@
       speciesSciEl.textContent = subtitle || 'Áudio carregado';
       resetSessionTimeline();
       state.ampHistory = [];
-      syncFilterUI();
+      if (NS.i18n) NS.i18n.applyTranslations();
+  syncFilterUI();
       setMode('file', badgeLabel);
     },
     onPlayState(isPlaying) {
@@ -289,12 +290,19 @@
       xcFilterQuality: document.getElementById('xcFilterQuality'),
       xcStatus: document.getElementById('xcStatus'),
       xcResults: document.getElementById('xcResults'),
+      xcOpenStatus: document.getElementById('xcOpenStatus'),
+      xcOpenFeed: document.getElementById('xcOpenFeed'),
+      xcLoadMoreBtn: document.getElementById('xcLoadMoreBtn'),
+      openFeedChips: document.querySelectorAll('[data-open-feed]'),
     },
     {
       showToast,
       onPlayRemoteAudio(url, title, subtitle, opts) {
         audio.loadAudioUrl(url, title, subtitle, opts);
         drawer.classList.remove('open');
+      },
+      onLibraryChanged() {
+        renderSpeciesDB(speciesSearch.value);
       },
     }
   );
@@ -601,48 +609,99 @@
     updateRefBand(sp);
     audio.setHighPass(sp.hpRec || 300);
     if (sp.lpRec) audio.setLowPass(sp.lpRec);
-    syncFilterUI();
+    if (NS.i18n) NS.i18n.applyTranslations();
+  syncFilterUI();
     syncPresetChips(state.demoPreset);
   }
 
-  function renderSpeciesDB(filterText = '') {
+  let speciesFilterMode = 'all'; // 'all' | 'offline' | 'favs' | 'custom'
+  let offlineMetaMap = new Map();
+
+  async function refreshOfflineMeta() {
+    if (!NS.offlineAudio) return;
+    const rows = await NS.offlineAudio.listAll();
+    offlineMetaMap = new Map();
+    let totalBytes = 0;
+    rows.forEach((r) => {
+      offlineMetaMap.set(r.key, r);
+      totalBytes += r.sizeBytes || 0;
+    });
+    const offlineCountBadge = document.getElementById('offlineCountBadge');
+    const offlineStorageLabel = document.getElementById('offlineStorageLabel');
+    if (offlineCountBadge) offlineCountBadge.textContent = String(rows.length);
+    if (offlineStorageLabel) offlineStorageLabel.textContent = `Offline: ${NS.formatBytes(totalBytes)}`;
+  }
+
+  async function renderSpeciesDB(filterText = '') {
+    await refreshOfflineMeta();
+    const allSpecies = NS.getAllSpecies ? NS.getAllSpecies() : NS.SPECIES_DB;
+    const favs = NS.getFavorites ? NS.getFavorites() : new Set();
+    const t = NS.i18n ? NS.i18n.t : (k) => k;
+
+    const speciesTabCount = document.getElementById('speciesTabCount');
+    const synthCountLabel = document.getElementById('synthCountLabel');
+    if (speciesTabCount) speciesTabCount.textContent = String(allSpecies.length);
+    if (synthCountLabel) synthCountLabel.textContent = String(allSpecies.length);
+
     const q = filterText.trim().toLowerCase();
-    const filtered = NS.SPECIES_DB.filter(
-      (s) =>
+    const filtered = allSpecies.filter((s) => {
+      if (speciesFilterMode === 'offline' && !offlineMetaMap.has(`sp:${s.id}`)) return false;
+      if (speciesFilterMode === 'favs' && !favs.has(s.id)) return false;
+      if (speciesFilterMode === 'custom' && !s.isCustom) return false;
+      return (
         !q ||
         s.name.toLowerCase().includes(q) ||
         s.sci.toLowerCase().includes(q) ||
         s.pattern.toLowerCase().includes(q)
-    );
+      );
+    });
+
     if (filtered.length === 0) {
-      speciesList.innerHTML = '<div class="empty-msg">Nenhuma espécie encontrada para essa busca.</div>';
+      speciesList.innerHTML = '<div class="empty-msg">Nenhuma espécie encontrada para esse filtro.</div>';
       return;
     }
+
     speciesList.innerHTML = filtered
       .map((s) => {
         const isSel = s.id === state.selectedSpeciesId;
-        const xcUrl = `https://xeno-canto.org/explore?query=${encodeURIComponent(s.xcQuery)}`;
+        const isFav = favs.has(s.id);
+        const offRec = offlineMetaMap.get(`sp:${s.id}`);
+        const xcUrl = `https://xeno-canto.org/explore?query=${encodeURIComponent(s.xcQuery || s.sci)}`;
+        const hasOnline = Boolean(s.commonsFile || s.directAudioUrl);
         return `
         <div class="species-card ${isSel ? 'selected' : ''}" data-sp-id="${NS.escapeHtml(s.id)}">
           <div class="species-card-top">
             <div>
-              <div class="species-card-name">${NS.escapeHtml(s.name)}</div>
+              <div class="species-card-name">${NS.escapeHtml(s.name)} ${offRec ? `<span class="xc-q-badge qa" style="margin-left:4px;">OFFLINE · ${NS.formatBytes(offRec.sizeBytes)}</span>` : ''}</div>
               <div class="species-card-sci">${NS.escapeHtml(s.sci)}</div>
             </div>
-            <span class="species-freq-badge">${NS.escapeHtml(s.bandLabel)}</span>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <button class="btn ${isFav ? 'active' : ''}" data-action="toggle-fav" data-id="${NS.escapeHtml(s.id)}" style="padding:2px 6px; font-size:11px;" title="Favoritar">★</button>
+              <span class="species-freq-badge">${NS.escapeHtml(s.bandLabel)}</span>
+            </div>
           </div>
           <div class="species-card-desc">${NS.escapeHtml(s.pattern)}</div>
           <div class="species-card-meta">${NS.escapeHtml(s.source)} · Filtro: ${s.hpRec}–${(s.lpRec / 1000).toFixed(1)} kHz</div>
           <div class="species-card-actions">
-            ${s.commonsFile ? `<button class="btn active" data-action="play-real" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">▶ Ouvir Real no 3D</button>` : ''}
-            <button class="btn" data-action="play-synth" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">Síntese Offline</button>
-            <button class="btn" data-action="search-online" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">Mais gravações</button>
-            <a class="btn" href="${NS.escapeHtml(xcUrl)}" target="_blank" rel="noopener" style="padding:5px 8px; font-size:11px; text-decoration:none;">Xeno-canto ↗</a>
+            ${hasOnline || offRec ? `<button class="btn active" data-action="play-real" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">${offRec ? t('playOffline') : t('listenOnly')}</button>` : ''}
+            ${hasOnline && !offRec ? `<button class="btn" data-action="save-offline" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">${t('saveOffline')}</button>` : ''}
+            ${offRec ? `<button class="btn" data-action="del-offline" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 8px; font-size:11px;">${t('deleteOffline')}</button>` : ''}
+            <button class="btn" data-action="play-synth" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">${t('synthBtn')}</button>
+            <button class="btn" data-action="search-online" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">${t('moreXcBtn')}</button>
+            ${s.isCustom ? `<button class="btn" data-action="remove-custom" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 7px; font-size:11px;" title="Remover da lista">✕</button>` : ''}
+            <a class="btn" href="${NS.escapeHtml(xcUrl)}" target="_blank" rel="noopener" style="padding:5px 7px; font-size:11px; text-decoration:none;">XC ↗</a>
           </div>
         </div>
       `;
       })
       .join('');
+
+    speciesList.querySelectorAll('[data-action="toggle-fav"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (NS.toggleFavoriteSpecies) NS.toggleFavoriteSpecies(btn.dataset.id);
+        renderSpeciesDB(speciesSearch.value);
+      });
+    });
 
     speciesList.querySelectorAll('[data-action="play-real"]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -651,6 +710,51 @@
         renderSpeciesDB(speciesSearch.value);
         drawer.classList.remove('open');
         audio.playSpeciesReal(sp);
+      });
+    });
+
+    speciesList.querySelectorAll('[data-action="save-offline"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sp = NS.getSpeciesById(btn.dataset.id);
+        if (!sp || !NS.offlineAudio) return;
+        btn.disabled = true;
+        btn.textContent = 'Baixando...';
+        try {
+          let targetUrl = sp.directAudioUrl;
+          if (!targetUrl && sp.commonsFile) {
+            const resolved = await NS.resolveCommonsAudioUrl(sp.commonsFile);
+            targetUrl = resolved && resolved.primaryUrl;
+          }
+          if (!targetUrl) throw new Error('Áudio indisponível');
+          const rec = await NS.offlineAudio.saveFromUrl(`sp:${sp.id}`, targetUrl, {
+            title: sp.name,
+            sci: sp.sci,
+            credit: sp.audioCredit || 'Offline Salvo',
+          });
+          showToast(`${sp.name} salva offline (${NS.formatBytes(rec.sizeBytes)})!`);
+          renderSpeciesDB(speciesSearch.value);
+        } catch (err) {
+          showToast(`Erro ao baixar offline: ${err.message}`);
+          renderSpeciesDB(speciesSearch.value);
+        }
+      });
+    });
+
+    speciesList.querySelectorAll('[data-action="del-offline"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!NS.offlineAudio) return;
+        await NS.offlineAudio.remove(`sp:${btn.dataset.id}`);
+        showToast('Áudio offline removido do aparelho.');
+        renderSpeciesDB(speciesSearch.value);
+      });
+    });
+
+    speciesList.querySelectorAll('[data-action="remove-custom"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (NS.removeCustomSpecies) NS.removeCustomSpecies(btn.dataset.id);
+        if (NS.offlineAudio) await NS.offlineAudio.remove(`sp:${btn.dataset.id}`);
+        showToast('Espécie removida da sua lista.');
+        renderSpeciesDB(speciesSearch.value);
       });
     });
 
@@ -684,6 +788,7 @@
       p.style.display = p.id === 'tab-species' ? 'block' : 'none';
     });
     renderSpeciesDB(speciesSearch.value);
+    if (onlineSearch.ensureOpenCatalogLoaded) onlineSearch.ensureOpenCatalogLoaded();
   }
 
   // --- Wire Dock & Drawer Controls ---
@@ -825,9 +930,64 @@
       });
       if (tab === 'diary') {
         fieldDiary.drawMap();
+      } else if (tab === 'species') {
+        renderSpeciesDB(speciesSearch.value);
+        if (onlineSearch.ensureOpenCatalogLoaded) onlineSearch.ensureOpenCatalogLoaded();
       }
     });
   });
+
+  // Dynamic Library filter pills, + Nova Espécie form & 5-language switcher
+  document.querySelectorAll('[data-sp-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      speciesFilterMode = btn.dataset.spFilter || 'all';
+      document.querySelectorAll('[data-sp-filter]').forEach((b) => b.classList.toggle('on', b === btn));
+      renderSpeciesDB(speciesSearch.value);
+    });
+  });
+
+  const toggleAddSpeciesBtn = document.getElementById('toggleAddSpeciesBtn');
+  const addSpeciesForm = document.getElementById('addSpeciesForm');
+  const saveNewSpeciesBtn = document.getElementById('saveNewSpeciesBtn');
+  if (toggleAddSpeciesBtn && addSpeciesForm) {
+    toggleAddSpeciesBtn.addEventListener('click', () => {
+      const open = addSpeciesForm.style.display === 'flex';
+      addSpeciesForm.style.display = open ? 'none' : 'flex';
+      addSpeciesForm.style.flexDirection = 'column';
+    });
+  }
+  if (saveNewSpeciesBtn) {
+    saveNewSpeciesBtn.addEventListener('click', () => {
+      const nameEl = document.getElementById('newSpeciesName');
+      const sciEl = document.getElementById('newSpeciesSci');
+      const minEl = document.getElementById('newSpeciesMinHz');
+      const maxEl = document.getElementById('newSpeciesMaxHz');
+      const name = nameEl ? nameEl.value.trim() : '';
+      if (!name) {
+        showToast('Digite o nome da espécie.');
+        return;
+      }
+      const sp = NS.addCustomSpecies({
+        name,
+        sci: sciEl ? sciEl.value.trim() : '',
+        minHz: minEl ? Number(minEl.value) : 1500,
+        maxHz: maxEl ? Number(maxEl.value) : 6500,
+      });
+      if (nameEl) nameEl.value = '';
+      if (sciEl) sciEl.value = '';
+      if (addSpeciesForm) addSpeciesForm.style.display = 'none';
+      showToast(`${sp.name} adicionada à biblioteca!`);
+      renderSpeciesDB(speciesSearch.value);
+    });
+  }
+
+  const langSelect = document.getElementById('langSelect');
+  if (langSelect && NS.i18n) {
+    langSelect.addEventListener('change', () => {
+      NS.i18n.setLang(langSelect.value);
+      renderSpeciesDB(speciesSearch.value);
+    });
+  }
 
   hpSlider.addEventListener('input', () => {
     const val = Number(hpSlider.value);
@@ -835,7 +995,8 @@
     if (val >= state.lowPassHz - 500) {
       audio.setLowPass(Math.min(12000, val + 500));
     }
-    syncFilterUI();
+    if (NS.i18n) NS.i18n.applyTranslations();
+  syncFilterUI();
   });
 
   lpSlider.addEventListener('input', () => {
@@ -844,7 +1005,8 @@
     if (val <= state.highPassHz + 500) {
       audio.setHighPass(Math.max(20, val - 500));
     }
-    syncFilterUI();
+    if (NS.i18n) NS.i18n.applyTranslations();
+  syncFilterUI();
   });
 
   micGainSlider.addEventListener('input', () => {
@@ -857,7 +1019,8 @@
     audio.setNoiseReduction(!state.noiseReduction);
     noiseReductionBtn.classList.toggle('on', state.noiseReduction);
     state.ampHistory = [];
-    syncFilterUI();
+    if (NS.i18n) NS.i18n.applyTranslations();
+  syncFilterUI();
     showToast(
       state.noiseReduction
         ? 'Redução de Ruídos ativada (corta vento, trânsito, motos e chiado de cachoeira).'
@@ -869,7 +1032,8 @@
     audio.setVoiceFilter(!state.voiceFilter);
     voiceFilterBtn.classList.toggle('on', state.voiceFilter);
     state.ampHistory = [];
-    syncFilterUI();
+    if (NS.i18n) NS.i18n.applyTranslations();
+  syncFilterUI();
     showToast(
       state.voiceFilter
         ? 'Filtro de Voz Humana ativado (atenua conversas e destaca cantos de aves).'
@@ -1055,7 +1219,8 @@
   // Periodically match dominant frequency against verified DB
   setInterval(() => {
     if (state.currentAmp >= state.threshold && state.currentFreq > 350) {
-      const matches = NS.SPECIES_DB.filter(
+      const allSp = NS.getAllSpecies ? NS.getAllSpecies() : NS.SPECIES_DB;
+      const matches = allSp.filter(
         (s) => state.currentFreq >= s.minHz && state.currentFreq <= s.maxHz
       );
       if (matches.length > 0) {
@@ -1072,6 +1237,7 @@
   }, 280);
 
   // --- Boot Sequence ---
+  if (NS.i18n) NS.i18n.applyTranslations();
   syncFilterUI();
   updateRefBand(NS.getSpeciesById(state.selectedSpeciesId));
   renderSpeciesDB('');

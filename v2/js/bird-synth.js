@@ -267,6 +267,128 @@
         }
         break;
 
+      case 'pitiguari':
+        // Pitiguari: clear 6-note descending musical phrase
+        [3600, 3350, 3100, 2900, 2650, 2450].forEach((f, i) => {
+          play({
+            fStart: f,
+            fMid: f * 0.96,
+            fEnd: f * 0.88,
+            duration: 0.14,
+            delay: 0.05 + i * 0.21,
+            gainPeak: 0.22,
+            vibratoHz: 14,
+            vibratoDepth: 35,
+            h2: 0.22,
+            h3: 0.04,
+            air: 0.03,
+            attack: 0.014,
+          });
+        });
+        break;
+
+      case 'queroquero':
+        // Quero-quero: sharp rhythmic staccato territorial call
+        for (let i = 0; i < 6; i++) {
+          play({
+            fStart: i % 2 === 0 ? 3200 : 2700,
+            fMid: i % 2 === 0 ? 4100 : 3400,
+            fEnd: 2100,
+            duration: 0.095,
+            delay: 0.05 + i * 0.18,
+            gainPeak: 0.24,
+            vibratoHz: 42,
+            vibratoDepth: 140,
+            h2: 0.34,
+            h3: 0.16,
+            air: 0.12,
+            attack: 0.004,
+          });
+        }
+        break;
+
+      case 'sanhaco':
+        // Sanhaço-cinzento: high wispy thin notes
+        for (let i = 0; i < 7; i++) {
+          const f = 4800 + Math.sin(i * 1.1) * 900;
+          play({
+            fStart: f,
+            fMid: f + 600,
+            fEnd: f - 400,
+            duration: 0.09,
+            delay: 0.05 + i * 0.15,
+            gainPeak: 0.19,
+            vibratoHz: 22,
+            vibratoDepth: 85,
+            h2: 0.15,
+            h3: 0.03,
+            air: 0.07,
+            attack: 0.008,
+          });
+        }
+        break;
+
+      case 'tiziu':
+        // Tiziu: crisp metallic upward snap ("ti-ziu")
+        for (let i = 0; i < 3; i++) {
+          const d = 0.08 + i * 0.52;
+          play({ fStart: 4200, fMid: 6100, fEnd: 7900, duration: 0.11, delay: d, gainPeak: 0.24, h2: 0.26, h3: 0.10, air: 0.10, attack: 0.004 });
+        }
+        break;
+
+      case 'curio':
+        // Curió: rich melodious chained whistles
+        [3200, 3900, 4400, 3600, 4800, 4100, 3400].forEach((f, i) => {
+          play({
+            fStart: f * 0.9,
+            fMid: f,
+            fEnd: f * 1.06,
+            duration: 0.17,
+            delay: 0.05 + i * 0.20,
+            gainPeak: 0.22,
+            vibratoHz: 24,
+            vibratoDepth: 95,
+            h2: 0.24,
+            h3: 0.05,
+            air: 0.03,
+            attack: 0.015,
+          });
+        });
+        break;
+
+      case 'coruja':
+        // Coruja-buraqueira: low velvety nocturnal two-note hoot
+        play({ fStart: 920, fMid: 1080, fEnd: 980, duration: 0.22, delay: 0.08, gainPeak: 0.26, h2: 0.12, h3: 0.01, air: 0.08, attack: 0.03 });
+        play({ fStart: 960, fMid: 1180, fEnd: 880, duration: 0.42, delay: 0.42, gainPeak: 0.26, h2: 0.12, h3: 0.01, air: 0.08, attack: 0.03 });
+        break;
+
+      case 'gaviao':
+        // Gavião-carijó: piercing descending raptor whistle
+        for (let i = 0; i < 3; i++) {
+          play({ fStart: 4600, fMid: 3800, fEnd: 2700, duration: 0.34, delay: 0.06 + i * 0.50, gainPeak: 0.24, h2: 0.25, h3: 0.08, air: 0.06, attack: 0.015 });
+        }
+        break;
+
+      case 'uirapuru':
+        // Uirapuru-verdadeiro: pure Amazonian flute intervals
+        [2100, 2800, 3500, 2600, 3150].forEach((f, i) => {
+          play({
+            fStart: f,
+            fMid: f,
+            fEnd: f * 0.99,
+            duration: 0.26,
+            delay: 0.06 + i * 0.34,
+            gainPeak: 0.23,
+            vibratoHz: 6,
+            vibratoDepth: 15,
+            h2: 0.14,
+            h3: 0.02,
+            air: 0.02,
+            attack: 0.025,
+          });
+        });
+        break;
+
       case 'corruira':
       default:
         // Corruíra: bubbling, exuberant cascading warble across 2.0–7.2 kHz

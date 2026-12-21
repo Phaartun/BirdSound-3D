@@ -500,6 +500,40 @@
       setHighPass(species.hpRec || 300);
       if (species.lpRec) setLowPass(species.lpRec);
 
+      // 1. Check selective offline cache in IndexedDB first (instant, zero internet needed!)
+      if (NS.offlineAudio) {
+        try {
+          const cached = await NS.offlineAudio.getBlobUrl(`sp:${species.id}`);
+          if (cached && cached.url) {
+            hooks.showToast(`Reproduzindo áudio salvo offline: ${species.name}`);
+            loadAudioUrl(
+              cached.url,
+              `${species.name} (Offline)`,
+              `${species.sci} · Salvo no aparelho (${NS.formatBytes(cached.sizeBytes)})`,
+              {
+                fallbackSynthSpecies: species.preset || species.id,
+                badgeLabel: 'OFFLINE SALVO',
+              }
+            );
+            return;
+          }
+        } catch (_) {}
+      }
+
+      if (species.directAudioUrl) {
+        hooks.showToast(`Carregando canto real de ${species.name}...`);
+        loadAudioUrl(
+          species.directAudioUrl,
+          `${species.name} (Real)`,
+          `${species.sci} · ${species.audioCredit || 'Acervo Online'}`,
+          {
+            fallbackSynthSpecies: species.preset || species.id,
+            badgeLabel: 'CANTO REAL (CC)',
+          }
+        );
+        return;
+      }
+
       if (!species.commonsFile) {
         hooks.showToast(`Sem áudio offline para ${species.name} — tocando síntese bioacústica (ou busque no Xeno-canto).`);
         startSynthDemo(species.preset || species.id);

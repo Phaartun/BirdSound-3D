@@ -6,6 +6,12 @@
     let xcOnlyBrazil = true;
     let xcOnlyAB = true;
 
+    // Open Global Feed state (zero typing required!)
+    let openFeedFilter = 'global_xc'; // 'global_xc' | 'brazil' | 'songs'
+    let openFeedOffset = 0;
+    let openFeedLoadedOnce = false;
+    let openFeedLoading = false;
+
     try {
       const savedKey = localStorage.getItem('biosound_xc_key') || '';
       const savedProxy = localStorage.getItem('biosound_xc_proxy') || '';
@@ -56,17 +62,133 @@
       els.xcFilterQuality.classList.toggle('on', xcOnlyAB);
     });
 
+    function parseSpeciesFromTitle(cleanTitle) {
+      // Extract clean bird name & scientific guess from Wikimedia / XC filenames
+      const withoutXc = cleanTitle.replace(/\bXC\d+\b/gi, '').replace(/\([^)]*\)/g, '').trim();
+      const parts = withoutXc.split(/\s*-\s*/);
+      const sciMatch = withoutXc.match(/\b([A-Z][a-z]+ [a-z]{3,})\b/);
+      const name = parts[0] && parts[0].length > 2 ? parts[0].trim() : cleanTitle;
+      const sci = sciMatch ? sciMatch[1] : name;
+      return { name, sci };
+    }
+
+    function wireCommonsCardActions(containerEl) {
+      containerEl.querySelectorAll('[data-commons-play]').forEach((btn) => {
+        if (btn.dataset.wired) return;
+        btn.dataset.wired = '1';
+        btn.addEventListener('click', async () => {
+          const fileTitle = btn.dataset.commonsPlay;
+          const label = btn.dataset.commonsLabel;
+          hooks.showToast(`Só ouvindo online: ${label}...`);
+          try {
+            const resolved = await NS.resolveCommonsAudioUrl(fileTitle);
+            if (!resolved || !resolved.primaryUrl) throw new Error('URL de áudio indisponível');
+            hooks.onPlayRemoteAudio(resolved.primaryUrl, label, 'Streaming Online · Wikimedia / Xeno-canto CC', {
+              fallbackUrl: resolved.fallbackUrl !== resolved.primaryUrl ? resolved.fallbackUrl : null,
+              badgeLabel: 'CANTO REAL (CC)',
+            });
+          } catch (err) {
+            hooks.showToast(`Não foi possível carregar este áudio (${err.message}).`);
+          }
+        });
+      });
+
+      containerEl.querySelectorAll('[data-commons-offline]').forEach((btn) => {
+        if (btn.dataset.wired) return;
+        btn.dataset.wired = '1';
+        btn.addEventListener('click', async () => {
+          const fileTitle = btn.dataset.commonsOffline;
+          const label = btn.dataset.commonsLabel;
+          if (!NS.offlineAudio || !NS.addCustomSpecies) return;
+
+          btn.disabled = true;
+          const prevText = btn.textContent;
+          btn.textContent = 'Baixando...';
+          try {
+            const resolved = await NS.resolveCommonsAudioUrl(fileTitle);
+            if (!resolved || !resolved.primaryUrl) throw new Error('URL indisponível');
+            const parsed = parseSpeciesFromTitle(label);
+            const sp = NS.addCustomSpecies({
+              name: parsed.name,
+              sci: parsed.sci,
+              commonsFile: fileTitle,
+              audioCredit: 'Xeno-canto / Wikimedia CC',
+            });
+            const rec = await NS.offlineAudio.saveFromUrl(`sp:${sp.id}`, resolved.primaryUrl, {
+              title: sp.name,
+              sci: sp.sci,
+              credit: 'Salvo Offline (CC)',
+            });
+            btn.textContent = `✓ Offline (${NS.formatBytes(rec.sizeBytes)})`;
+            btn.classList.add('on');
+            hooks.showToast(`${sp.name} salva offline (${NS.formatBytes(rec.sizeBytes)})!`);
+            if (hooks.onLibraryChanged) hooks.onLibraryChanged();
+          } catch (err) {
+            btn.textContent = prevText;
+            btn.disabled = false;
+            hooks.showToast(`Erro ao salvar offline: ${err.message}`);
+          }
+        });
+      });
+
+      containerEl.querySelectorAll('[data-commons-add]').forEach((btn) => {
+        if (btn.dataset.wired) return;
+        btn.dataset.wired = '1';
+        btn.addEventListener('click', () => {
+          const fileTitle = btn.dataset.commonsAdd;
+          const label = btn.dataset.commonsLabel;
+          if (!NS.addCustomSpecies) return;
+          const parsed = parseSpeciesFromTitle(label);
+          const sp = NS.addCustomSpecies({
+            name: parsed.name,
+            sci: parsed.sci,
+            commonsFile: fileTitle,
+            audioCredit: 'Xeno-canto / Wikimedia CC',
+          });
+          btn.textContent = '✓ Na Lista';
+          btn.disabled = true;
+          hooks.showToast(`${sp.name} adicionada à sua biblioteca!`);
+          if (hooks.onLibraryChanged) hooks.onLibraryChanged();
+        });
+      });
+    }
+
+    function buildCommonsCardsHtml(hits) {
+      return hits
+        .map((h) => {
+          const cleanTitle = h.title.replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
+          const pageUrl = `https://commons.wikimedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g, '_'))}`;
+          const isXc = /XC\d+/i.test(cleanTitle);
+          return `
+            <div class="xc-rec-card">
+              <div class="xc-rec-head">
+                <div class="xc-rec-title">${NS.escapeHtml(cleanTitle)}</div>
+                <span class="xc-q-badge qa">${isXc ? 'XC · CC' : 'CC Audio'}</span>
+              </div>
+              <div class="xc-rec-meta">Wikimedia Commons · Áudio real pronto para 3D</div>
+              <div class="species-card-actions">
+                <button class="btn active" data-commons-play="${NS.escapeHtml(h.title)}" data-commons-label="${NS.escapeHtml(cleanTitle)}" style="padding:4px 8px; font-size:10px;">▶ Só Ouvir</button>
+                <button class="btn" data-commons-offline="${NS.escapeHtml(h.title)}" data-commons-label="${NS.escapeHtml(cleanTitle)}" style="padding:4px 8px; font-size:10px;">⬇ Salvar Offline</button>
+                <button class="btn" data-commons-add="${NS.escapeHtml(h.title)}" data-commons-label="${NS.escapeHtml(cleanTitle)}" style="padding:4px 8px; font-size:10px;">+ Minha Lista</button>
+                <a class="btn" href="${NS.escapeHtml(pageUrl)}" target="_blank" rel="noopener" style="padding:4px 7px; font-size:10px; text-decoration:none;">↗</a>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
     // Mode 1: Free Wikimedia Commons Audio Search (Zero API key, full CORS support, includes CC Xeno-canto recordings!)
     async function searchCommonsAudio(rawQuery) {
       els.xcStatus.className = 'xc-status';
-      els.xcStatus.textContent = 'Buscando gravações reais (Wikimedia Commons / CC)...';
+      els.xcStatus.textContent = 'Buscando gravações reais (Wikimedia Commons / Xeno-canto CC)...';
       els.xcResults.innerHTML = '';
 
       try {
         const searchUrl =
           'https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6' +
           `&srsearch=${encodeURIComponent(`${rawQuery} filetype:audio`)}` +
-          '&srlimit=10&format=json&origin=*';
+          '&srlimit=12&format=json&origin=*';
 
         const resp = await fetch(searchUrl);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -78,51 +200,92 @@
           return;
         }
 
-        els.xcStatus.textContent = `${hits.length} gravações reais encontradas (toque em "Tocar no 3D").`;
-        els.xcResults.innerHTML = hits
-          .map((h) => {
-            const cleanTitle = h.title.replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
-            const pageUrl = `https://commons.wikimedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g, '_'))}`;
-            const isXc = /XC\d+/i.test(cleanTitle);
-            return `
-              <div class="xc-rec-card">
-                <div class="xc-rec-head">
-                  <div class="xc-rec-title">${NS.escapeHtml(cleanTitle)}</div>
-                  <span class="xc-q-badge qa">${isXc ? 'XC · CC' : 'CC Audio'}</span>
-                </div>
-                <div class="xc-rec-meta">Wikimedia Commons · Áudio real pronto para 3D</div>
-                <div class="species-card-actions">
-                  <button class="btn active" data-commons-file="${NS.escapeHtml(h.title)}" data-commons-label="${NS.escapeHtml(cleanTitle)}" style="padding:4px 9px; font-size:10px;">▶ Tocar no 3D</button>
-                  <a class="btn" href="${NS.escapeHtml(pageUrl)}" target="_blank" rel="noopener" style="padding:4px 8px; font-size:10px; text-decoration:none;">Detalhes ↗</a>
-                </div>
-              </div>
-            `;
-          })
-          .join('');
-
-        els.xcResults.querySelectorAll('[data-commons-file]').forEach((btn) => {
-          btn.addEventListener('click', async () => {
-            const fileTitle = btn.dataset.commonsFile;
-            const label = btn.dataset.commonsLabel;
-            hooks.showToast('Carregando áudio real...');
-            try {
-              const resolved = await NS.resolveCommonsAudioUrl(fileTitle);
-              if (!resolved || !resolved.primaryUrl) {
-                throw new Error('URL de áudio indisponível');
-              }
-              hooks.onPlayRemoteAudio(resolved.primaryUrl, label, 'Gravação real · Wikimedia Commons (CC)', {
-                fallbackUrl: resolved.fallbackUrl !== resolved.primaryUrl ? resolved.fallbackUrl : null,
-                badgeLabel: 'CANTO REAL (CC)',
-              });
-            } catch (err) {
-              hooks.showToast(`Não foi possível carregar este áudio (${err.message}).`);
-            }
-          });
-        });
+        els.xcStatus.textContent = `${hits.length} gravações reais encontradas (escolha Só Ouvir ou Salvar Offline).`;
+        els.xcResults.innerHTML = buildCommonsCardsHtml(hits);
+        wireCommonsCardActions(els.xcResults);
       } catch (err) {
         els.xcStatus.className = 'xc-status err';
         els.xcStatus.textContent = `Erro na busca online (${err.message}). Verifique sua conexão.`;
       }
+    }
+
+    // Open Global Auto-Browse Catalog (Zero typing required!)
+    async function loadOpenCatalog(reset = false) {
+      if (!els.xcOpenFeed || openFeedLoading) return;
+      openFeedLoading = true;
+      if (reset) {
+        openFeedOffset = 0;
+        els.xcOpenFeed.innerHTML = '';
+      }
+      if (els.xcOpenStatus) {
+        els.xcOpenStatus.textContent = 'Carregando gravações reais do acervo global...';
+      }
+      if (els.xcLoadMoreBtn) {
+        els.xcLoadMoreBtn.disabled = true;
+      }
+
+      const queryMap = {
+        global_xc: 'XC filetype:audio',
+        brazil: 'Brazil bird filetype:audio',
+        songs: 'bird song filetype:audio',
+      };
+      const srsearch = queryMap[openFeedFilter] || queryMap.global_xc;
+
+      try {
+        const url =
+          'https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6' +
+          `&srsearch=${encodeURIComponent(srsearch)}` +
+          `&srlimit=15&sroffset=${openFeedOffset}&format=json&origin=*`;
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const hits = (data && data.query && data.query.search) || [];
+        const totalHits = data && data.query && data.query.searchinfo ? data.query.searchinfo.totalhits : null;
+
+        if (hits.length === 0) {
+          if (els.xcOpenStatus) {
+            els.xcOpenStatus.textContent = 'Fim do acervo para este filtro.';
+          }
+        } else {
+          openFeedOffset += hits.length;
+          openFeedLoadedOnce = true;
+          els.xcOpenFeed.insertAdjacentHTML('beforeend', buildCommonsCardsHtml(hits));
+          wireCommonsCardActions(els.xcOpenFeed);
+          if (els.xcOpenStatus) {
+            const totalLabel = totalHits ? ` de ${totalHits.toLocaleString()} gravações` : '';
+            els.xcOpenStatus.textContent = `Mostrando ${openFeedOffset}${totalLabel} (toque em Só Ouvir ou Salvar Offline).`;
+          }
+        }
+      } catch (err) {
+        if (els.xcOpenStatus) {
+          els.xcOpenStatus.textContent = `Acervo online indisponível (${err.message}). Use suas espécies offline abaixo.`;
+        }
+      } finally {
+        openFeedLoading = false;
+        if (els.xcLoadMoreBtn) {
+          els.xcLoadMoreBtn.disabled = false;
+        }
+      }
+    }
+
+    function ensureOpenCatalogLoaded() {
+      if (!openFeedLoadedOnce) {
+        loadOpenCatalog(true);
+      }
+    }
+
+    if (els.xcLoadMoreBtn) {
+      els.xcLoadMoreBtn.addEventListener('click', () => loadOpenCatalog(false));
+    }
+
+    if (els.openFeedChips) {
+      els.openFeedChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          openFeedFilter = chip.dataset.openFeed || 'global_xc';
+          els.openFeedChips.forEach((c) => c.classList.toggle('on', c === chip));
+          loadOpenCatalog(true);
+        });
+      });
     }
 
     // Mode 2: Xeno-canto API v3 (supports species name, scientific name, or direct XC ID / URL!)
@@ -137,7 +300,6 @@
         return;
       }
 
-      // Parse pasted Xeno-canto URL or XC ID (e.g. https://xeno-canto.org/142580 or XC142580)
       const xcIdMatch = rawQuery.match(/(?:xeno-canto\.org\/|XC)(\d+)/i);
       const tags = [];
       if (xcIdMatch) {
@@ -198,7 +360,7 @@
                 <div class="xc-rec-meta">${NS.escapeHtml(sci)} · ${NS.escapeHtml(r.type || 'vocalização')} · ${NS.escapeHtml(r.length || '—')} · ${NS.escapeHtml(loc)}</div>
                 <div class="xc-rec-meta">Gravador: ${NS.escapeHtml(r.rec || '—')} · ID: XC${NS.escapeHtml(r.id)}</div>
                 <div class="species-card-actions">
-                  ${playUrl ? `<button class="btn active" data-xc-play="${NS.escapeHtml(playUrl)}" data-xc-title="${NS.escapeHtml(title)}" data-xc-sci="${NS.escapeHtml(sci)}" style="padding:4px 9px; font-size:10px;">▶ Tocar no 3D</button>` : ''}
+                  ${playUrl ? `<button class="btn active" data-xc-play="${NS.escapeHtml(playUrl)}" data-xc-title="${NS.escapeHtml(title)}" data-xc-sci="${NS.escapeHtml(sci)}" style="padding:4px 9px; font-size:10px;">▶ Só Ouvir</button>` : ''}
                   <a class="btn" href="${NS.escapeHtml(recUrl)}" target="_blank" rel="noopener" style="padding:4px 8px; font-size:10px; text-decoration:none;">Abrir XC${NS.escapeHtml(r.id)} ↗</a>
                 </div>
               </div>
@@ -246,6 +408,8 @@
     return {
       runSearch,
       setSourceMode,
+      ensureOpenCatalogLoaded,
+      loadOpenCatalog,
     };
   }
 
