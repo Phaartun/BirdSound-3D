@@ -58,6 +58,7 @@
     </button>
     <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" aria-label="Progresso do áudio" />
     <span class="control-val" id="fileTimeVal">0:00</span>
+    <button class="btn active" id="identifyAudioBarBtn" style="display:none; padding:4px 8px; font-size:10px;" title="Identificar espécies prováveis neste áudio">Identificar</button>
     <button class="btn" id="stopAudioBarBtn" style="padding:4px 7px; font-size:10px;" title="Encerrar reprodução">✕</button>
   </div>
 
@@ -111,10 +112,11 @@
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="audio">Áudio &amp; Filtros</button>
-      <button class="tab-btn" data-tab="visual">Visual 3D</button>
+      <button class="tab-btn active" data-tab="audio">Áudio</button>
+      <button class="tab-btn" data-tab="visual">3D</button>
       <button class="tab-btn" data-tab="takes">Gravações (<span id="takeCount">0</span>)</button>
       <button class="tab-btn" data-tab="species">Espécies</button>
+      <button class="tab-btn" data-tab="diary">Mapa (<span id="diaryCount">0</span>)</button>
     </div>
 
     <!-- Tab: Audio & Spectral Filters -->
@@ -137,16 +139,24 @@
 
       <div class="control-group">
         <div class="control-row">
-          <span>Ganho do microfone (Campo / Aves distantes)</span>
-          <span class="control-val" id="micGainVal">2.2×</span>
+          <span>Filtros inteligentes de campo</span>
+          <span class="control-val" id="filterModeBadge">Redução ativa</span>
         </div>
-        <input type="range" id="micGainSlider" min="0.5" max="6.0" step="0.1" value="2.2" />
-        <div class="toggle-grid" style="margin-top:8px;">
-          <button class="toggle-chip on" id="toggleFilteredRec" title="Aplica corta-vento 24 dB/oct + compressor na gravação">Gravar sem vento (24 dB)</button>
-          <button class="toggle-chip on" id="toggleAutoIdentify" title="Mostra menu com 3 aves prováveis ao parar gravação">Identificar ao gravar</button>
-          <button class="toggle-chip" id="antiMotoBtn" title="Corta ruído grave de moto/trânsito abaixo de 1100 Hz preservando cantos de aves">Anti-Moto / Trânsito (1.1 kHz)</button>
-          <button class="toggle-chip" id="resetFilterBtn" title="Volta filtro padrão 300 Hz – 10 kHz">Filtro Padrão (300 Hz)</button>
+        <div class="toggle-grid" style="margin-top:4px;">
+          <button class="toggle-chip on" id="noiseReductionBtn" title="Reduz vento, trânsito, motos, ruídos brancos e chiado de cachoeira">Redução de Ruídos</button>
+          <button class="toggle-chip" id="voiceFilterBtn" title="Chave exclusiva para atenuar vozes humanas e focar nos cantos das aves">Filtrar Voz Humana</button>
         </div>
+        <div style="margin-top:8px;">
+          <button class="toggle-chip on" id="toggleAutoIdentify" style="width:100%;" title="Abre menu com 3 aves prováveis ao parar gravação ou importar áudio">Identificação Automática (Top 3 aves)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <span>Ganho do microfone (Aves distantes)</span>
+          <span class="control-val" id="micGainVal">1.6×</span>
+        </div>
+        <input type="range" id="micGainSlider" min="0.5" max="5.0" step="0.1" value="1.6" />
       </div>
 
       <div class="control-group">
@@ -268,6 +278,30 @@
         <div class="empty-msg">Nenhuma gravação salva ainda.<br />Toque em <strong>Gravar</strong> no menu inferior para capturar cantos de aves ao vivo — eles ficam salvos no aparelho.</div>
       </div>
     </div>
+
+    <!-- Tab: Interactive Field Map & Personal Observation Diary -->
+    <div class="tab-panel" id="tab-diary" style="display:none;">
+      <div class="map-box">
+        <canvas id="mapCanvas" width="420" height="210" aria-label="Mapa interativo de avistamentos de aves"></canvas>
+        <div class="map-controls">
+          <button class="btn" id="mapZoomInBtn" style="padding:4px 8px; font-size:12px;" title="Aproximar mapa">+</button>
+          <button class="btn" id="mapZoomOutBtn" style="padding:4px 8px; font-size:12px;" title="Afastar mapa">−</button>
+          <button class="btn active" id="mapLocateBtn" style="padding:4px 8px; font-size:10.5px;" title="Centralizar no meu GPS">GPS</button>
+        </div>
+      </div>
+
+      <div class="diary-form">
+        <input type="text" class="field-input" id="diarySpeciesInput" placeholder="Espécie observada (ex.: Bem-te-vi, Sabiá)..." />
+        <input type="text" class="field-input" id="diaryNotesInput" placeholder="Local / notas de campo (ex.: Quintal, árvore alta)..." />
+        <div class="media-row">
+          <button class="btn active" id="diaryAddBtn" style="flex:1; justify-content:center; padding:8px 10px;">Marcar avistamento aqui</button>
+          <button class="btn" id="diaryExportBtn" style="padding:8px 10px;" title="Exportar diário em planilha CSV">Exportar CSV</button>
+        </div>
+      </div>
+
+      <div class="section-divider" style="margin-top:10px;">Diário de observação pessoal</div>
+      <div class="species-list" id="diaryList"></div>
+    </div>
   </section>
 
   <!-- Primary Bottom Action Dock -->
@@ -354,13 +388,14 @@
 
   <div class="toast" id="toast"></div>
 
-  <input type="file" id="audioFileInput" class="hidden-input" accept="audio/*" />
+  <input type="file" id="audioFileInput" class="hidden-input" accept="audio/*,video/mp4,.mp4,.m4a,.opus,.ogg,.aac,.wav,.mp3,.webm" />
   <input type="file" id="thumbFileInput" class="hidden-input" accept="image/*,video/*" />
 
   <!-- Modular BioSound 3D Scripts (works both offline via file:// and hosted via HTTPS/GitHub Pages) -->
   <script defer src="./js/species-db.js"></script>
   <script defer src="./js/bird-synth.js"></script>
   <script defer src="./js/bird-identifier.js"></script>
+  <script defer src="./js/field-diary.js"></script>
   <script defer src="./js/audio-engine.js"></script>
   <script defer src="./js/spectrogram-2d.js"></script>
   <script defer src="./js/renderer-3d.js"></script>

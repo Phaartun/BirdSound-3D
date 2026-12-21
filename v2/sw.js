@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biosound-3d-v2.1.0';
+const CACHE_NAME = 'biosound-3d-v2.2.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   './js/species-db.js',
   './js/bird-synth.js',
   './js/bird-identifier.js',
+  './js/field-diary.js',
   './js/audio-engine.js',
   './js/spectrogram-2d.js',
   './js/renderer-3d.js',
