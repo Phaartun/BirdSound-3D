@@ -31,18 +31,25 @@
       <div class="brand-title">
         <span class="status-dot" id="statusDot"></span>
         BioSound 3D
-        <span class="version-pill">v2</span>
+        <span class="version-pill">v2.3</span>
+        <select id="langSelect" aria-label="Idioma / Language" style="background:rgba(15,23,42,0.85); color:var(--text); border:1px solid rgba(56,228,182,0.35); border-radius:999px; padding:2px 6px; font-size:10px; font-family:var(--mono); cursor:pointer;">
+          <option value="pt">🇧🇷 PT</option>
+          <option value="en">🇺🇸 EN</option>
+          <option value="es">🇪🇸 ES</option>
+          <option value="fr">🇫🇷 FR</option>
+          <option value="zh">🇨🇳 中文</option>
+        </select>
         <button class="install-pill" id="installAppBtn" style="display:none;" title="Instalar BioSound 3D como aplicativo">
           Instalar App
         </button>
       </div>
-      <div class="brand-sub" id="modeBadge">PRÉVIA GENERATIVA (SEM ÁUDIO)</div>
+      <div class="brand-sub" id="modeBadge" data-i18n="subtitlePreview">PRÉVIA GENERATIVA (SEM ÁUDIO)</div>
     </div>
     <div class="telemetry">
-      <div><span class="dim">Amplitude:</span> <span id="ampVal">0.0000</span></div>
-      <div><span class="dim">Tempo:</span> <span id="timeVal">0.00s</span></div>
-      <div><span class="dim">Freq:</span> <span id="freqVal">— Hz</span></div>
-      <div class="telemetry-extra"><span class="dim">Centroide:</span> <span id="centroidVal">— Hz</span> · <span class="dim">Banda:</span> <span id="bandVal">—</span></div>
+      <div><span class="dim" data-i18n="hudAmp">Amplitude</span>: <span id="ampVal">0.0000</span></div>
+      <div><span class="dim" data-i18n="hudTime">Tempo</span>: <span id="timeVal">0.00s</span></div>
+      <div><span class="dim" data-i18n="hudFreq">Freq</span>: <span id="freqVal">— Hz</span></div>
+      <div class="telemetry-extra"><span class="dim" data-i18n="hudCentroid">Centroide</span>: <span id="centroidVal">— Hz</span> · <span class="dim" data-i18n="hudBand">Banda</span>: <span id="bandVal">—</span></div>
     </div>
   </header>
 
@@ -107,16 +114,16 @@
   <!-- Settings / Library Drawer -->
   <section class="drawer" id="drawer" aria-label="Configurações e biblioteca">
     <div class="drawer-header">
-      <span class="drawer-title">Controles de Campo · BioSound 3D</span>
-      <button class="btn" id="closeDrawerBtn" style="padding:5px 9px;">Fechar</button>
+      <span class="drawer-title" data-i18n="drawerTitle">Controles de Campo · BioSound 3D</span>
+      <button class="btn" id="closeDrawerBtn" style="padding:5px 9px;" data-i18n="close">Fechar</button>
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="audio">Áudio</button>
-      <button class="tab-btn" data-tab="visual">3D</button>
-      <button class="tab-btn" data-tab="takes">Gravações (<span id="takeCount">0</span>)</button>
-      <button class="tab-btn" data-tab="species">Espécies</button>
-      <button class="tab-btn" data-tab="diary">Mapa (<span id="diaryCount">0</span>)</button>
+      <button class="tab-btn active" data-tab="audio" data-i18n="tabAudio">Áudio</button>
+      <button class="tab-btn" data-tab="visual" data-i18n="tab3D">3D</button>
+      <button class="tab-btn" data-tab="takes"><span data-i18n="tabRecordings">Gravações</span> (<span id="takeCount">0</span>)</button>
+      <button class="tab-btn" data-tab="species"><span data-i18n="tabSpecies">Espécies</span> (<span id="speciesTabCount">20</span>)</button>
+      <button class="tab-btn" data-tab="diary"><span data-i18n="tabMap">Mapa</span> (<span id="diaryCount">0</span>)</button>
     </div>
 
     <!-- Tab: Audio & Spectral Filters -->
@@ -143,8 +150,8 @@
           <span class="control-val" id="filterModeBadge">Redução ativa</span>
         </div>
         <div class="toggle-grid" style="margin-top:4px;">
-          <button class="toggle-chip on" id="noiseReductionBtn" title="Reduz vento, trânsito, motos, ruídos brancos e chiado de cachoeira">Redução de Ruídos</button>
-          <button class="toggle-chip" id="voiceFilterBtn" title="Chave exclusiva para atenuar vozes humanas e focar nos cantos das aves">Filtrar Voz Humana</button>
+          <button class="toggle-chip on" id="noiseReductionBtn" data-i18n="noiseReduction" title="Reduz vento, trânsito, motos, ruídos brancos e chiado de cachoeira">Redução de Ruídos</button>
+          <button class="toggle-chip" id="voiceFilterBtn" data-i18n="voiceFilter" title="Chave exclusiva para atenuar vozes humanas e focar nos cantos das aves">Filtrar Voz Humana</button>
         </div>
         <div style="margin-top:8px;">
           <button class="toggle-chip on" id="toggleAutoIdentify" style="width:100%;" title="Abre menu com 3 aves prováveis ao parar gravação ou importar áudio">Identificação Automática (Top 3 aves)</button>
@@ -173,7 +180,7 @@
 
       <div class="control-group">
         <div class="control-row">
-          <span>Síntese bioacústica offline (8 espécies)</span>
+          <span><span data-i18n="offlineSynthTitle">Síntese bioacústica offline</span> (<span id="synthCountLabel">20</span> <span data-i18n="speciesWord">espécies</span>)</span>
         </div>
         <div class="preset-grid preset-grid-4">
           <button class="toggle-chip on" data-preset="sabia">Sabiá</button>
@@ -261,10 +268,44 @@
 
         <div class="xc-status" id="xcStatus">Busca Livre carrega gravações reais (CC / Xeno-canto no Commons) direto no 3D sem precisar de chave.</div>
         <div class="xc-results" id="xcResults"></div>
+
+        <div class="section-divider" style="margin-top:10px;" data-i18n="openArchiveTitle">Explorar Acervo Global (Xeno-canto CC · Sem Chave)</div>
+        <div class="xc-filters" style="margin-bottom:6px;">
+          <button class="toggle-chip on" data-open-feed="global_xc" style="padding:4px 8px; font-size:10px;">🌍 Global (XC)</button>
+          <button class="toggle-chip" data-open-feed="brazil" style="padding:4px 8px; font-size:10px;">🇧🇷 Brasil</button>
+          <button class="toggle-chip" data-open-feed="songs" style="padding:4px 8px; font-size:10px;">🎶 Cantos</button>
+        </div>
+        <div class="xc-status" id="xcOpenStatus">Carregando acervo global aberto...</div>
+        <div class="xc-results" id="xcOpenFeed"></div>
+        <button class="btn" id="xcLoadMoreBtn" style="width:100%; margin-top:6px; justify-content:center; font-size:11px;" data-i18n="loadMoreBirds">Carregar mais aves</button>
       </div>
 
-      <div class="section-divider">Espécies brasileiras (Real + Síntese + Filtro)</div>
-      <input type="text" class="species-search" id="speciesSearch" placeholder="Filtrar espécie (ex.: Sabiá, Bem-te-vi, Coleirinho)..." />
+      <div class="section-divider" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <span data-i18n="speciesDivider">Catálogo Global &amp; Brasileiro (Real + Offline + Síntese)</span>
+        <button class="btn" id="toggleAddSpeciesBtn" style="padding:3px 7px; font-size:10px;" data-i18n="addSpeciesBtn">+ Nova Espécie</button>
+      </div>
+
+      <div id="addSpeciesForm" class="xc-box" style="display:none; margin-bottom:8px; gap:6px;">
+        <input type="text" class="xc-input" id="newSpeciesName" placeholder="Nome popular (ex.: Araponga)" style="font-family:var(--sans);" />
+        <input type="text" class="xc-input" id="newSpeciesSci" placeholder="Nome científico (ex.: Procnias nudicollis)" style="font-family:var(--sans);" />
+        <div class="xc-row">
+          <input type="number" class="xc-input" id="newSpeciesMinHz" placeholder="Mín Hz (1500)" value="1500" />
+          <input type="number" class="xc-input" id="newSpeciesMaxHz" placeholder="Máx Hz (6500)" value="6500" />
+          <button class="btn active" id="saveNewSpeciesBtn" style="padding:5px 9px; font-size:10.5px;">Salvar</button>
+        </div>
+      </div>
+
+      <div class="xc-filters" style="margin-bottom:6px; align-items:center; justify-content:space-between;">
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="toggle-chip on" data-sp-filter="all" style="padding:3px 7px; font-size:10px;" data-i18n="filterAll">Todas</button>
+          <button class="toggle-chip" data-sp-filter="offline" style="padding:3px 7px; font-size:10px;"><span data-i18n="filterOffline">Salvas Offline</span> (<span id="offlineCountBadge">0</span>)</button>
+          <button class="toggle-chip" data-sp-filter="favs" style="padding:3px 7px; font-size:10px;" data-i18n="filterFavs">★ Favoritas</button>
+          <button class="toggle-chip" data-sp-filter="custom" style="padding:3px 7px; font-size:10px;" data-i18n="filterCustom">Minhas (+)</button>
+        </div>
+        <span class="control-val" id="offlineStorageLabel" style="font-size:10px;">Offline: 0 KB</span>
+      </div>
+
+      <input type="text" class="species-search" id="speciesSearch" placeholder="Filtrar espécie (ex.: Sabiá, Nightingale, XC)..." />
       <div class="species-list" id="speciesList"></div>
 
       <div class="birdnet-note">
@@ -309,32 +350,32 @@
     <div class="dock-bar">
       <button class="btn" id="micBtn" title="Ativar microfone ao vivo">
         <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
-        <span>Mic</span>
+        <span data-i18n="dockMic">Mic</span>
       </button>
 
       <button class="btn" id="recBtn" title="Gravar canto ao vivo do microfone">
         <span class="btn-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg></span>
-        <span id="recLabel">Gravar</span>
+        <span id="recLabel" data-i18n="dockRec">Gravar</span>
       </button>
 
       <button class="btn" id="demoBtn" title="Tocar canto da espécie selecionada (real ou síntese)">
         <span class="btn-icon"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
-        <span id="demoLabel">Ouvir</span>
+        <span id="demoLabel" data-i18n="dockListen">Ouvir</span>
       </button>
 
       <button class="btn" id="resetCamBtn" title="Centralizar câmera 3D">
         <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
-        <span class="btn-label-hide-sm">Câmera</span>
+        <span class="btn-label-hide-sm" data-i18n="dockCamera">Câmera</span>
       </button>
 
       <button class="btn" id="speciesDockBtn" title="Abrir banco de espécies e gravações reais">
         <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-        <span class="btn-label-hide-sm">Espécies</span>
+        <span class="btn-label-hide-sm" data-i18n="dockSpecies">Espécies</span>
       </button>
 
       <button class="btn" id="settingsBtn" title="Abrir filtros, visual e gravações">
         <span class="btn-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>
-        <span>Ajustes</span>
+        <span data-i18n="dockSettings">Ajustes</span>
       </button>
     </div>
   </nav>
@@ -392,6 +433,7 @@
   <input type="file" id="thumbFileInput" class="hidden-input" accept="image/*,video/*" />
 
   <!-- Modular BioSound 3D Scripts (works both offline via file:// and hosted via HTTPS/GitHub Pages) -->
+  <script defer src="./js/i18n.js"></script>
   <script defer src="./js/species-db.js"></script>
   <script defer src="./js/bird-synth.js"></script>
   <script defer src="./js/bird-identifier.js"></script>
