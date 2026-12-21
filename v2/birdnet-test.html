@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BirdNET Lab · Teste Isolado · BioSound 3D</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b12;
+      --card: #0f172a;
+      --border: rgba(148, 163, 184, 0.22);
+      --accent: #38e4b6;
+      --text: #f1f5f9;
+      --dim: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    h1 { font-size: 20px; margin: 0; }
+    .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(56, 228, 182, 0.14); color: var(--accent); border: 1px solid rgba(56, 228, 182, 0.35); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 15px; margin: 0 0 8px; color: var(--accent); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    input[type="text"], input[type="url"], input[type="file"] {
+      flex: 1;
+      min-width: 200px;
+      background: #05080f;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    button, a.btn {
+      background: rgba(56, 228, 182, 0.14);
+      color: var(--text);
+      border: 1px solid rgba(56, 228, 182, 0.45);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    pre {
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: #cbd5e1;
+      margin: 10px 0 0;
+    }
+    .dim { color: var(--dim); font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>BirdNET Lab · Ambiente de Teste Isolado</h1>
+        <div class="dim">Testa os dois métodos (API Remota e TFLite Offline no Navegador) sem alterar o BioSound 3D principal.</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span class="pill">Sandbox Isolado</span>
+        <a class="btn" href="./index.html">← Voltar ao BioSound 3D</a>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>Áudio de Teste (.mp3, .wav, .ogg, .mp4)</h2>
+      <div class="row">
+        <input type="file" id="testAudioInput" accept="audio/*,video/mp4,.mp4,.m4a,.wav,.mp3,.ogg" />
+      </div>
+      <div id="audioInfo" class="dim" style="margin-top:8px;">Selecione uma gravação de campo para testar nos dois motores abaixo.</div>
+      <audio id="previewAudio" controls style="width:100%; margin-top:8px; display:none;"></audio>
+    </div>
+
+    <div class="card">
+      <h2>Método 1 · API / Space BirdNET-Analyzer (Leve, sem baixar 35 MB)</h2>
+      <div class="dim">Envia um trecho de áudio para uma instância BirdNET-Analyzer (ex.: seu Hugging Face Space ou servidor local/cloud) e mede latência e precisão.</div>
+      <div class="row">
+        <input type="url" id="apiEndpointInput" value="https://kahst-birdnet-analyzer.hf.space/api/predict" placeholder="URL da API BirdNET-Analyzer..." />
+        <button id="runApiBtn">Testar via API</button>
+      </div>
+      <pre id="apiOutput">Aguardando teste...</pre>
+    </div>
+
+    <div class="card">
+      <h2>Método 2 · 100% Offline no Navegador (TensorFlow.js + TFLite WASM)</h2>
+      <div class="dim">Carrega o runtime @tensorflow/tfjs + @tensorflow/tfjs-tflite sob demanda (~35 MB de modelo) e mede tempo de carga, memória e inferência no seu aparelho.</div>
+      <div class="row">
+        <button id="loadTfBtn">1. Carregar Runtime TFJS + TFLite</button>
+        <input type="file" id="tfliteFileInput" accept=".tflite" />
+        <button id="runLocalBtn" disabled>2. Rodar Inferência Local</button>
+      </div>
+      <pre id="localOutput">Runtime ainda não carregado (0 MB baixados).</pre>
+    </div>
+  </div>
+
+  <script>
+    const testAudioInput = document.getElementById('testAudioInput');
+    const audioInfo = document.getElementById('audioInfo');
+    const previewAudio = document.getElementById('previewAudio');
+    const apiOutput = document.getElementById('apiOutput');
+    const localOutput = document.getElementById('localOutput');
+    const loadTfBtn = document.getElementById('loadTfBtn');
+    const runLocalBtn = document.getElementById('runLocalBtn');
+    const tfliteFileInput = document.getElementById('tfliteFileInput');
+
+    let selectedFile = null;
+    let decodedPcm = null;
+    let tfliteModel = null;
+
+    testAudioInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      previewAudio.src = URL.createObjectURL(file);
+      previewAudio.style.display = 'block';
+      audioInfo.textContent = `Arquivo carregado: ${file.name} (${(file.size / 1024).toFixed(1)} KB). Decodificando PCM...`;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+        const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+        decodedPcm = buf.getChannelData(0);
+        audioInfo.textContent = `Pronto: ${file.name} · ${buf.duration.toFixed(2)}s · ${buf.sampleRate} Hz · ${decodedPcm.length.toLocaleString()} amostras.`;
+        ctx.close();
+      } catch (err) {
+        audioInfo.textContent = `Erro ao decodificar áudio: ${err.message}`;
+      }
+    });
+
+    document.getElementById('runApiBtn').addEventListener('click', async () => {
+      if (!selectedFile) {
+        apiOutput.textContent = 'Selecione um arquivo de áudio acima primeiro.';
+        return;
+      }
+      const endpoint = document.getElementById('apiEndpointInput').value.trim();
+      apiOutput.textContent = `Enviando ${selectedFile.name} para ${endpoint}...`;
+      const t0 = performance.now();
+      try {
+        const form = new FormData();
+        form.append('file', selectedFile);
+        const resp = await fetch(endpoint, { method: 'POST', body: form });
+        const ms = Math.round(performance.now() - t0);
+        const text = await resp.text();
+        apiOutput.textContent = `HTTP ${resp.status} em ${ms} ms:\n${text.slice(0, 1200)}`;
+      } catch (err) {
+        apiOutput.textContent = `Falha na chamada (${err.message}).\nNota: espaços públicos podem bloquear CORS ou estar em sleep — para produção, recomenda-se um Space próprio ou proxy CORS.`;
+      }
+    });
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error(`Falha ao carregar ${src}`));
+        document.head.appendChild(s);
+      });
+    }
+
+    loadTfBtn.addEventListener('click', async () => {
+      loadTfBtn.disabled = true;
+      localOutput.textContent = 'Carregando @tensorflow/tfjs e @tensorflow/tfjs-tflite...';
+      const t0 = performance.now();
+      try {
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.10/dist/tf-tflite.min.js');
+        const ms = Math.round(performance.now() - t0);
+        localOutput.textContent = `Runtime TFJS + TFLite carregado em ${ms} ms! Agora selecione um arquivo .tflite do BirdNET (ex.: BirdNET_GLOBAL_6K_V2.4_Model_FP16.tflite) para testar inferência local.`;
+        runLocalBtn.disabled = false;
+      } catch (err) {
+        loadTfBtn.disabled = false;
+        localOutput.textContent = `Erro ao carregar runtime TFLite: ${err.message}`;
+      }
+    });
+
+    tfliteFileInput.addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f || !window.tflite) return;
+      localOutput.textContent = `Carregando modelo ${f.name} (${(f.size / (1024 * 1024)).toFixed(1)} MB)...`;
+      const t0 = performance.now();
+      try {
+        const url = URL.createObjectURL(f);
+        tfliteModel = await window.tflite.loadTFLiteModel(url);
+        const ms = Math.round(performance.now() - t0);
+        localOutput.textContent = `Modelo BirdNET carregado na memória em ${ms} ms! Clique em "2. Rodar Inferência Local".`;
+      } catch (err) {
+        localOutput.textContent = `Erro ao carregar .tflite: ${err.message}`;
+      }
+    });
+
+    runLocalBtn.addEventListener('click', async () => {
+      if (!tfliteModel || !decodedPcm) {
+        localOutput.textContent = 'Carregue um áudio de teste e um arquivo .tflite primeiro.';
+        return;
+      }
+      const chunkLen = 144000; // 3 seconds @ 48 kHz (BirdNET standard input)
+      const slice = new Float32Array(chunkLen);
+      slice.set(decodedPcm.subarray(0, chunkLen));
+      const t0 = performance.now();
+      const inputTensor = window.tf.tensor(slice, [1, chunkLen]);
+      const out = tfliteModel.predict(inputTensor);
+      const scores = await out.data();
+      const ms = Math.round(performance.now() - t0);
+      inputTensor.dispose();
+      if (out.dispose) out.dispose();
+
+      // Top 5 indices
+      const top = Array.from(scores)
+        .map((score, idx) => ({ idx, score }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+      localOutput.textContent = `Inferência local concluída em ${ms} ms (${scores.length} classes):\n` +
+        top.map((t, i) => `${i + 1}. Classe #${t.idx} — score ${t.score.toFixed(4)}`).join('\n');
+    });
+  </script>
+</body>
+</html>
