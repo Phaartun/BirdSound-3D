@@ -43,3 +43,9 @@ v2/
 ## Créditos
 - **Áudio**: gravações reais sob licenças Creative Commons via Wikimedia Commons e integração opcional com o [Xeno-canto](https://xeno-canto.org).
 - **Mapas**: dados cartográficos © [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+## Colaboradores & Contribuidores
+
+- **Idealização, Direção & Testes de Campo**: [@Phaartun](https://github.com/Phaartun)
+- **Desenvolvimento Assistido por IA**: **Antigravity (Google DeepMind)** com modelos **Gemini** (arquitetura modular, motor DSP bioacústico, análise espectral, PWA, mapa, i18n e validação ao vivo) + **Nano Banana** (criação da logo exclusiva do BioSound 3D)
+- **Apoio Técnico & APIs Abertas**: Wikimedia Commons (CC), Xeno-canto, iNaturalist (Aves) e OpenStreetMap
