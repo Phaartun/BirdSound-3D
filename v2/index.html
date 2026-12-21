@@ -31,7 +31,7 @@
       <div class="brand-title">
         <span class="status-dot" id="statusDot"></span>
         BioSound 3D
-        <span class="version-pill">v2.5</span>
+        <span class="version-pill">v2.6 PRO</span>
         <select id="langSelect" aria-label="Idioma / Language" style="background:rgba(15,23,42,0.85); color:var(--text); border:1px solid rgba(56,228,182,0.35); border-radius:999px; padding:2px 6px; font-size:10px; font-family:var(--mono); cursor:pointer;">
           <option value="pt">🇧🇷 PT</option>
           <option value="en">🇺🇸 EN</option>
@@ -76,7 +76,7 @@
       <span class="spec-hud-meta" id="specTonalityVal">Tonal: —</span>
       <button class="spec-close-btn" id="hideSpecBtn" title="Ocultar espectrograma">✕</button>
     </div>
-    <canvas id="specCanvas" width="240" height="84"></canvas>
+    <canvas id="specCanvas" width="280" height="96"></canvas>
     <div class="spec-hud-axis">
       <span>300 Hz</span>
       <span id="specFilterRange">Filtro 300–10k Hz</span>
@@ -228,10 +228,22 @@
         <div class="control-row">
           <span>Geometria 3D</span>
         </div>
-        <div class="preset-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="preset-grid" style="grid-template-columns: repeat(2, 1fr);">
           <button class="toggle-chip on" data-v3d-mode="spiral">Espiral</button>
           <button class="toggle-chip" data-v3d-mode="ring">Anel 360°</button>
           <button class="toggle-chip" data-v3d-mode="wave">Onda 3D</button>
+          <button class="toggle-chip" data-v3d-mode="waterfall">Cascata 3D</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <span>Paleta científica do Espectrograma</span>
+        </div>
+        <div class="preset-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <button class="toggle-chip on" data-spec-palette="neon">Neon</button>
+          <button class="toggle-chip" data-spec-palette="inferno">Inferno Lab</button>
+          <button class="toggle-chip" data-spec-palette="viridis">Viridis</button>
         </div>
       </div>
 
