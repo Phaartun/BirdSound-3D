@@ -210,18 +210,134 @@
     }
 
     // Open Global Auto-Browse Catalog (Zero typing required!)
+    let taxaPage = 1;
+
     async function loadOpenCatalog(reset = false) {
       if (!els.xcOpenFeed || openFeedLoading) return;
       openFeedLoading = true;
       if (reset) {
         openFeedOffset = 0;
+        taxaPage = 1;
         els.xcOpenFeed.innerHTML = '';
       }
       if (els.xcOpenStatus) {
-        els.xcOpenStatus.textContent = 'Carregando gravações reais do acervo global...';
+        els.xcOpenStatus.textContent =
+          openFeedFilter === 'all_taxa'
+            ? 'Consultando catálogo global de aves (11.000+ espécies)...'
+            : 'Carregando gravações reais do acervo global...';
       }
       if (els.xcLoadMoreBtn) {
         els.xcLoadMoreBtn.disabled = true;
+      }
+
+      if (openFeedFilter === 'all_taxa') {
+        try {
+          const lang = NS.i18n ? NS.i18n.getLang() : 'pt';
+          const localeMap = { pt: 'pt-BR', en: 'en', es: 'es', fr: 'fr', zh: 'zh-CN' };
+          const locale = localeMap[lang] || 'pt-BR';
+          const url =
+            `https://api.inaturalist.org/v1/taxa?taxon_id=3&rank=species&order_by=observations_count` +
+            `&locale=${encodeURIComponent(locale)}&per_page=20&page=${taxaPage}`;
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          const results = Array.isArray(data.results) ? data.results : [];
+          const totalResults = data.total_results || 11000;
+
+          if (results.length === 0) {
+            if (els.xcOpenStatus) els.xcOpenStatus.textContent = 'Fim da lista de espécies.';
+          } else {
+            taxaPage += 1;
+            openFeedOffset += results.length;
+            openFeedLoadedOnce = true;
+            const html = results
+              .map((t) => {
+                const common = t.preferred_common_name || t.name;
+                const sci = t.name;
+                const obs = (t.observations_count || 0).toLocaleString();
+                const xcUrl = `https://xeno-canto.org/explore?query=${encodeURIComponent(sci)}`;
+                return `
+                  <div class="xc-rec-card">
+                    <div class="xc-rec-head">
+                      <div class="xc-rec-title">${NS.escapeHtml(common)}</div>
+                      <span class="xc-q-badge qa">AVE · ${NS.escapeHtml(obs)} obs</span>
+                    </div>
+                    <div class="xc-rec-meta">${NS.escapeHtml(sci)} · Catálogo Global Aves</div>
+                    <div class="species-card-actions">
+                      <button class="btn active" data-taxa-play="${NS.escapeHtml(sci)}" data-taxa-name="${NS.escapeHtml(common)}" style="padding:4px 8px; font-size:10px;">▶ Ouvir Canto</button>
+                      <button class="btn" data-taxa-search="${NS.escapeHtml(sci)}" style="padding:4px 8px; font-size:10px;">🔍 Gravações</button>
+                      <button class="btn" data-taxa-add="${NS.escapeHtml(sci)}" data-taxa-name="${NS.escapeHtml(common)}" style="padding:4px 8px; font-size:10px;">+ Minha Lista</button>
+                      <a class="btn" href="${NS.escapeHtml(xcUrl)}" target="_blank" rel="noopener" style="padding:4px 7px; font-size:10px; text-decoration:none;">XC ↗</a>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+            els.xcOpenFeed.insertAdjacentHTML('beforeend', html);
+
+            els.xcOpenFeed.querySelectorAll('[data-taxa-play]').forEach((btn) => {
+              if (btn.dataset.wired) return;
+              btn.dataset.wired = '1';
+              btn.addEventListener('click', async () => {
+                const sci = btn.dataset.taxaPlay;
+                const name = btn.dataset.taxaName;
+                hooks.showToast(`Buscando áudio real de ${name}...`);
+                try {
+                  const sUrl =
+                    'https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6' +
+                    `&srsearch=${encodeURIComponent(`${sci} filetype:audio`)}&srlimit=3&format=json&origin=*`;
+                  const r = await fetch(sUrl);
+                  const d = await r.json();
+                  const hit = d && d.query && d.query.search && d.query.search[0];
+                  if (!hit) throw new Error('Sem gravação CC direta no Commons (tente XC ↗)');
+                  const resolved = await NS.resolveCommonsAudioUrl(hit.title);
+                  if (!resolved || !resolved.primaryUrl) throw new Error('URL indisponível');
+                  hooks.onPlayRemoteAudio(resolved.primaryUrl, `${name} (${sci})`, 'Acervo Global CC', {
+                    fallbackUrl: resolved.fallbackUrl !== resolved.primaryUrl ? resolved.fallbackUrl : null,
+                    badgeLabel: 'CANTO REAL (CC)',
+                  });
+                } catch (err) {
+                  hooks.showToast(err.message);
+                }
+              });
+            });
+
+            els.xcOpenFeed.querySelectorAll('[data-taxa-search]').forEach((btn) => {
+              if (btn.dataset.wired) return;
+              btn.dataset.wired = '1';
+              btn.addEventListener('click', () => runSearch(btn.dataset.taxaSearch, 'commons'));
+            });
+
+            els.xcOpenFeed.querySelectorAll('[data-taxa-add]').forEach((btn) => {
+              if (btn.dataset.wired) return;
+              btn.dataset.wired = '1';
+              btn.addEventListener('click', () => {
+                if (!NS.addCustomSpecies) return;
+                const sp = NS.addCustomSpecies({
+                  name: btn.dataset.taxaName,
+                  sci: btn.dataset.taxaAdd,
+                  audioCredit: 'Catálogo Global Aves',
+                });
+                btn.textContent = '✓ Na Lista';
+                btn.disabled = true;
+                hooks.showToast(`${sp.name} adicionada à sua biblioteca!`);
+                if (hooks.onLibraryChanged) hooks.onLibraryChanged();
+              });
+            });
+
+            if (els.xcOpenStatus) {
+              els.xcOpenStatus.textContent = `Mostrando ${openFeedOffset} de ~${totalResults.toLocaleString()} espécies registradas no mundo.`;
+            }
+          }
+        } catch (err) {
+          if (els.xcOpenStatus) {
+            els.xcOpenStatus.textContent = `Catálogo global indisponível (${err.message}).`;
+          }
+        } finally {
+          openFeedLoading = false;
+          if (els.xcLoadMoreBtn) els.xcLoadMoreBtn.disabled = false;
+        }
+        return;
       }
 
       const queryMap = {
