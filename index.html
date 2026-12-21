@@ -1,5024 +1,2548 @@
-&lt;!DOCTYPE html&gt;
-
-&lt;html lang=&quot;pt-BR&quot;&gt;
-
-&lt;head&gt;
-
-  &lt;meta charset=&quot;UTF-8&quot; /&gt;
-
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover&quot; /&gt;
-
-  &lt;meta name=&quot;theme-color&quot; content=&quot;#030406&quot; /&gt;
-
-  &lt;meta name=&quot;apple-mobile-web-app-capable&quot; content=&quot;yes&quot; /&gt;
-
-  &lt;meta name=&quot;apple-mobile-web-app-status-bar-style&quot; content=&quot;black-translucent&quot; /&gt;
-
-  &lt;meta name=&quot;apple-mobile-web-app-title&quot; content=&quot;BioSound 3D&quot; /&gt;
-
-  &lt;title&gt;BioSound 3D — Visualizador de Cantos de Aves&lt;/title&gt;
-
-  &lt;style&gt;
-
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030406" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BioSound 3D" />
+  <title>BioSound 3D — Visualizador de Cantos de Aves</title>
+  <style>
     :root {
-
       --bg: #030406;
-
       --surface: rgba(14, 17, 23, 0.84);
-
       --surface-solid: #0e1117;
-
       --border: rgba(255, 255, 255, 0.12);
-
       --border-strong: rgba(255, 255, 255, 0.24);
-
       --text: #f3f5f8;
-
       --text-muted: rgba(230, 235, 245, 0.6);
-
       --accent: #38e4b6;
-
       --accent-dim: rgba(56, 228, 182, 0.16);
-
       --danger: #ff5b6e;
-
-      --mono: ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Monaco, Consolas, monospace;
-
-      --sans: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Inter, Helvetica, Arial, sans-serif;
-
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
     }
-
-
 
     * {
-
       box-sizing: border-box;
-
       -webkit-tap-highlight-color: transparent;
-
       user-select: none;
-
     }
-
-
 
     html, body {
-
       margin: 0;
-
       padding: 0;
-
       width: 100%;
-
       height: 100%;
-
       background: var(--bg);
-
       color: var(--text);
-
       font-family: var(--sans);
-
       overflow: hidden;
-
       touch-action: none;
-
     }
-
-
 
     #stage {
-
       position: fixed;
-
       inset: 0;
-
       width: 100%;
-
       height: 100%;
-
       display: block;
-
       cursor: grab;
-
     }
-
-
 
     #stage:active {
-
       cursor: grabbing;
-
     }
-
-
 
     /* Top HUD */
-
     .hud-top {
-
       position: fixed;
-
       top: 0;
-
       left: 0;
-
       right: 0;
-
       padding: max(14px, env(safe-area-inset-top)) 16px 0 16px;
-
       display: flex;
-
       justify-content: space-between;
-
       align-items: flex-start;
-
       pointer-events: none;
-
       z-index: 10;
-
     }
-
-
 
     .brand {
-
       display: flex;
-
       flex-direction: column;
-
       gap: 2px;
-
       pointer-events: auto;
-
     }
-
-
 
     .brand-title {
-
       font-size: 13px;
-
       font-weight: 600;
-
       letter-spacing: 0.08em;
-
       text-transform: uppercase;
-
       color: rgba(255, 255, 255, 0.92);
-
       display: flex;
-
       align-items: center;
-
       gap: 7px;
-
     }
-
-
 
     .status-dot {
-
       width: 7px;
-
       height: 7px;
-
       border-radius: 999px;
-
       background: #64748b;
-
       transition: background 0.25s, box-shadow 0.25s;
-
     }
-
-
 
     .status-dot.live {
-
       background: var(--accent);
-
       box-shadow: 0 0 10px var(--accent);
-
     }
-
-
 
     .status-dot.recording {
-
       background: var(--danger);
-
       box-shadow: 0 0 12px var(--danger);
-
       animation: pulse 1.1s infinite;
-
     }
-
-
 
     @keyframes pulse {
-
       0%, 100% { opacity: 1; transform: scale(1); }
-
       50% { opacity: 0.55; transform: scale(0.85); }
-
     }
-
-
 
     .brand-sub {
-
       font-family: var(--mono);
-
       font-size: 10px;
-
       color: var(--text-muted);
-
     }
-
-
 
     .telemetry {
-
       font-family: var(--mono);
-
       font-size: 11px;
-
       line-height: 1.45;
-
       text-align: right;
-
       color: rgba(240, 245, 255, 0.88);
-
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-
       font-variant-numeric: tabular-nums;
-
     }
-
-
 
     .telemetry .dim {
-
       color: var(--text-muted);
-
     }
-
-
 
     /* Right Frequency Scale Bar (inspired by Lucio Arese) */
-
     .freq-scale {
-
       position: fixed;
-
       right: 12px;
-
       top: 50%;
-
       transform: translateY(-50%);
-
       height: min(46vh, 320px);
-
       display: flex;
-
       align-items: stretch;
-
       gap: 6px;
-
       pointer-events: none;
-
       z-index: 10;
-
     }
-
-
 
     .freq-labels {
-
       display: flex;
-
       flex-direction: column;
-
       justify-content: space-between;
-
       font-family: var(--mono);
-
       font-size: 9px;
-
       color: rgba(235, 240, 250, 0.58);
-
       text-align: right;
-
       padding: 0;
-
     }
-
-
 
     .freq-bar-wrap {
-
       position: relative;
-
       width: 6px;
-
       border-radius: 99px;
-
       background: linear-gradient(
-
         to bottom,
-
         #b86bff 0%,
-
         #4c7dff 18%,
-
         #00d4ff 38%,
-
         #22f29b 58%,
-
         #ffe047 78%,
-
         #ff4d3b 100%
-
       );
-
       opacity: 0.9;
-
       box-shadow: 0 0 12px rgba(0, 212, 255, 0.16);
-
     }
-
-
 
     .freq-pointer {
-
       position: absolute;
-
       left: -4px;
-
       right: -4px;
-
       height: 3px;
-
       border-radius: 2px;
-
       background: #ffffff;
-
       box-shadow: 0 0 8px #ffffff;
-
       top: 50%;
-
       transform: translateY(-50%);
-
       transition: top 0.05s linear;
-
     }
-
-
 
     /* Bottom-left species/media card */
-
     .species-corner {
-
       position: fixed;
-
       left: 14px;
-
       bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px);
-
       display: flex;
-
       align-items: flex-end;
-
       gap: 10px;
-
       z-index: 12;
-
       max-width: calc(100vw - 56px);
-
       pointer-events: auto;
-
     }
-
-
 
     .thumb-box {
-
       width: 62px;
-
       height: 62px;
-
       border-radius: 10px;
-
       border: 1px solid var(--border);
-
       background: rgba(12, 15, 22, 0.72);
-
       overflow: hidden;
-
       display: none;
-
       flex-shrink: 0;
-
       position: relative;
-
     }
-
-
 
     .thumb-box.has-media {
-
       display: block;
-
     }
-
-
 
     .thumb-box img, .thumb-box video {
-
       width: 100%;
-
       height: 100%;
-
       object-fit: cover;
-
       display: block;
-
     }
-
-
 
     .species-meta {
-
       display: flex;
-
       flex-direction: column;
-
       gap: 2px;
-
       cursor: pointer;
-
     }
-
-
 
     .species-name {
-
       font-size: 13px;
-
       font-weight: 500;
-
       color: rgba(255, 255, 255, 0.92);
-
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
-
       display: flex;
-
       align-items: center;
-
       gap: 6px;
-
     }
-
-
 
     .species-sci {
-
       font-size: 11px;
-
       font-style: italic;
-
       color: var(--text-muted);
-
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
-
     }
-
-
 
     /* Bottom primary dock */
-
     .dock {
-
       position: fixed;
-
       left: 12px;
-
       right: 12px;
-
       bottom: max(12px, env(safe-area-inset-bottom));
-
       z-index: 20;
-
       display: flex;
-
       flex-direction: column;
-
       align-items: center;
-
       gap: 8px;
-
       pointer-events: none;
-
     }
-
-
 
     .dock-bar {
-
       pointer-events: auto;
-
       display: flex;
-
       align-items: center;
-
       gap: 6px;
-
       padding: 6px;
-
       border-radius: 16px;
-
       background: var(--surface);
-
       border: 1px solid var(--border);
-
       backdrop-filter: blur(18px);
-
       -webkit-backdrop-filter: blur(18px);
-
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-
       max-width: 100%;
-
       overflow-x: auto;
-
       scrollbar-width: none;
-
     }
-
-
 
     .dock-bar::-webkit-scrollbar {
-
       display: none;
-
     }
-
-
 
     .btn {
-
       appearance: none;
-
       border: 1px solid transparent;
-
       background: rgba(255, 255, 255, 0.06);
-
       color: var(--text);
-
       font-family: var(--sans);
-
       font-size: 12px;
-
       font-weight: 500;
-
       padding: 9px 12px;
-
       border-radius: 11px;
-
       display: inline-flex;
-
       align-items: center;
-
       gap: 6px;
-
       cursor: pointer;
-
       white-space: nowrap;
-
       transition: background 0.18s, border-color 0.18s, transform 0.1s;
-
     }
-
-
 
     .btn:active {
-
       transform: scale(0.96);
-
     }
-
-
 
     .btn:hover {
-
       background: rgba(255, 255, 255, 0.12);
-
     }
-
-
 
     .btn.active {
-
       background: var(--accent-dim);
-
       border-color: rgba(56, 228, 182, 0.5);
-
       color: #a9ffe8;
-
     }
-
-
 
     .btn.rec-active {
-
       background: rgba(255, 91, 110, 0.2);
-
       border-color: rgba(255, 91, 110, 0.65);
-
       color: #ffd0d6;
-
     }
-
-
 
     .btn-icon {
-
       width: 15px;
-
       height: 15px;
-
       display: inline-flex;
-
       align-items: center;
-
       justify-content: center;
-
       flex-shrink: 0;
-
     }
-
-
 
     .btn-icon svg {
-
       width: 15px;
-
       height: 15px;
-
       stroke: currentColor;
-
       fill: none;
-
       stroke-width: 1.9;
-
       stroke-linecap: round;
-
       stroke-linejoin: round;
-
     }
-
-
 
     /* Slide-up settings drawer */
-
     .drawer {
-
       position: fixed;
-
       left: 50%;
-
       bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
-
       transform: translateX(-50%) translateY(18px);
-
       width: min(440px, calc(100vw - 24px));
-
       max-height: 62vh;
-
       overflow-y: auto;
-
       background: rgba(11, 14, 20, 0.94);
-
       border: 1px solid var(--border-strong);
-
       border-radius: 18px;
-
       padding: 16px;
-
       backdrop-filter: blur(24px);
-
       -webkit-backdrop-filter: blur(24px);
-
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
-
       z-index: 30;
-
       opacity: 0;
-
       pointer-events: none;
-
       transition: opacity 0.22s ease, transform 0.22s ease;
-
     }
-
-
 
     .drawer.open {
-
       opacity: 1;
-
       pointer-events: auto;
-
       transform: translateX(-50%) translateY(0);
-
     }
-
-
 
     .drawer-header {
-
       display: flex;
-
       justify-content: space-between;
-
       align-items: center;
-
       margin-bottom: 12px;
-
       padding-bottom: 10px;
-
       border-bottom: 1px solid var(--border);
-
     }
-
-
 
     .drawer-title {
-
       font-size: 13px;
-
       font-weight: 600;
-
       letter-spacing: 0.02em;
-
     }
-
-
 
     .tabs {
-
       display: flex;
-
       gap: 6px;
-
       margin-bottom: 14px;
-
       background: rgba(255, 255, 255, 0.05);
-
       padding: 4px;
-
       border-radius: 10px;
-
     }
-
-
 
     .tab-btn {
-
       flex: 1;
-
       border: 0;
-
       background: transparent;
-
       color: var(--text-muted);
-
       font-size: 12px;
-
       font-weight: 500;
-
       padding: 7px 8px;
-
       border-radius: 7px;
-
       cursor: pointer;
-
       transition: all 0.16s;
-
     }
-
-
 
     .tab-btn.active {
-
       background: rgba(255, 255, 255, 0.13);
-
       color: var(--text);
-
     }
-
-
 
     .control-group {
-
       margin-bottom: 13px;
-
     }
-
-
 
     .control-row {
-
       display: flex;
-
       justify-content: space-between;
-
       align-items: center;
-
       font-size: 12px;
-
       margin-bottom: 6px;
-
     }
-
-
 
     .control-val {
-
       font-family: var(--mono);
-
       font-size: 11px;
-
       color: var(--accent);
-
       font-variant-numeric: tabular-nums;
-
     }
-
-
 
     input[type="range"] {
-
       width: 100%;
-
       appearance: none;
-
       -webkit-appearance: none;
-
       height: 4px;
-
       border-radius: 99px;
-
       background: rgba(255, 255, 255, 0.16);
-
       outline: none;
-
     }
-
-
 
     input[type="range"]::-webkit-slider-thumb {
-
       -webkit-appearance: none;
-
       width: 16px;
-
       height: 16px;
-
       border-radius: 99px;
-
       background: var(--accent);
-
       border: 2px solid #030406;
-
       cursor: pointer;
-
       box-shadow: 0 0 8px rgba(56, 228, 182, 0.6);
-
     }
-
-
 
     .toggle-grid {
-
       display: grid;
-
       grid-template-columns: 1fr 1fr;
-
       gap: 8px;
-
       margin-top: 8px;
-
     }
-
-
 
     .toggle-chip {
-
       border: 1px solid var(--border);
-
       background: rgba(255, 255, 255, 0.04);
-
       color: var(--text-muted);
-
       font-size: 12px;
-
       padding: 8px 10px;
-
       border-radius: 10px;
-
       cursor: pointer;
-
       text-align: center;
-
       transition: all 0.16s;
-
     }
-
-
 
     .toggle-chip.on {
-
       border-color: rgba(56, 228, 182, 0.55);
-
       background: var(--accent-dim);
-
       color: #c3ffef;
-
     }
-
-
 
     .preset-grid {
-
       display: grid;
-
       grid-template-columns: repeat(3, 1fr);
-
       gap: 6px;
-
       margin-bottom: 12px;
-
     }
-
-
 
     .media-row {
-
       display: flex;
-
       gap: 8px;
-
       flex-wrap: wrap;
-
     }
-
-
 
     .take-list {
-
       display: flex;
-
       flex-direction: column;
-
       gap: 8px;
-
     }
-
-
 
     .take-item {
-
       display: flex;
-
       align-items: center;
-
       justify-content: space-between;
-
       gap: 8px;
-
       padding: 9px 10px;
-
       border-radius: 10px;
-
       border: 1px solid var(--border);
-
       background: rgba(255, 255, 255, 0.04);
-
       font-size: 12px;
-
     }
-
-
 
     .take-meta {
-
       display: flex;
-
       flex-direction: column;
-
       gap: 2px;
-
       min-width: 0;
-
     }
-
-
 
     .take-name {
-
       font-weight: 500;
-
       white-space: nowrap;
-
       overflow: hidden;
-
       text-overflow: ellipsis;
-
     }
-
-
 
     .take-sub {
-
       font-family: var(--mono);
-
       font-size: 10px;
-
       color: var(--text-muted);
-
     }
-
-
 
     .take-actions {
-
       display: flex;
-
       gap: 4px;
-
       flex-shrink: 0;
-
     }
-
-
 
     .empty-msg {
-
       font-size: 12px;
-
       color: var(--text-muted);
-
       text-align: center;
-
       padding: 16px 8px;
-
       line-height: 1.5;
-
     }
-
-
 
     /* Playback bar when file is loaded */
-
     .audio-bar {
-
       position: fixed;
-
       top: calc(max(14px, env(safe-area-inset-top)) + 48px);
-
       left: 16px;
-
       z-index: 15;
-
       display: none;
-
       align-items: center;
-
       gap: 8px;
-
       padding: 6px 10px;
-
       border-radius: 99px;
-
       background: var(--surface);
-
       border: 1px solid var(--border);
-
       backdrop-filter: blur(14px);
-
       max-width: calc(100vw - 140px);
-
     }
-
-
 
     .audio-bar.visible {
-
       display: flex;
-
     }
-
-
 
     .audio-bar input[type="range"] {
-
       width: 110px;
-
     }
-
-
 
     /* Toast */
-
     .toast {
-
       position: fixed;
-
       top: max(18px, env(safe-area-inset-top));
-
       left: 50%;
-
       transform: translateX(-50%) translateY(-16px);
-
       background: rgba(20, 24, 33, 0.96);
-
       border: 1px solid var(--border-strong);
-
       color: var(--text);
-
       font-size: 12px;
-
       padding: 8px 14px;
-
       border-radius: 99px;
-
       z-index: 60;
-
       opacity: 0;
-
       pointer-events: none;
-
       transition: opacity 0.2s, transform 0.2s;
-
       max-width: calc(100vw - 32px);
-
       text-align: center;
-
     }
-
-
 
     .toast.show {
-
       opacity: 1;
-
       transform: translateX(-50%) translateY(0);
-
     }
-
-
 
     /* Inline species rename modal */
-
     .modal-backdrop {
-
       position: fixed;
-
       inset: 0;
-
       background: rgba(0, 0, 0, 0.65);
-
       display: none;
-
       align-items: center;
-
       justify-content: center;
-
       z-index: 50;
-
       padding: 16px;
-
     }
-
-
 
     .modal-backdrop.open {
-
       display: flex;
-
     }
-
-
 
     .modal-card {
-
       width: min(360px, 100%);
-
       background: #10141c;
-
       border: 1px solid var(--border-strong);
-
       border-radius: 16px;
-
       padding: 16px;
-
       display: flex;
-
       flex-direction: column;
-
       gap: 10px;
-
     }
-
-
 
     .modal-card h3 {
-
       margin: 0;
-
       font-size: 14px;
-
     }
-
-
 
     .field-input {
-
       width: 100%;
-
       padding: 9px 11px;
-
       border-radius: 9px;
-
       border: 1px solid var(--border);
-
       background: rgba(255, 255, 255, 0.05);
-
       color: var(--text);
-
       font-size: 13px;
-
       font-family: var(--sans);
-
       outline: none;
-
       user-select: text;
-
     }
-
-
 
     .field-input:focus {
-
       border-color: var(--accent);
-
     }
-
-
 
     .hidden-input {
-
       display: none;
-
     }
-
-
 
     @media (max-width: 480px) {
-
       .btn-label-hide-sm {
-
         display: none;
-
       }
-
       .freq-scale {
-
         right: 8px;
-
         height: 38vh;
-
       }
-
     }
-
-  
 
     /* Reference band on vertical frequency scale */
-
     .freq-ref-band {
-
       position: absolute;
-
       left: -3px;
-
       right: -3px;
-
       border-radius: 4px;
-
       background: rgba(56, 228, 182, 0.22);
-
       border: 1px solid rgba(56, 228, 182, 0.85);
-
       box-shadow: 0 0 10px rgba(56, 228, 182, 0.35);
-
       display: none;
-
       pointer-events: none;
-
     }
-
-
 
     /* Live match pill */
-
     .match-banner {
-
       position: fixed;
-
       top: calc(max(14px, env(safe-area-inset-top)) + 52px);
-
       right: 16px;
-
       z-index: 14;
-
       background: rgba(11, 16, 24, 0.86);
-
       border: 1px solid rgba(56, 228, 182, 0.35);
-
       border-radius: 99px;
-
       padding: 5px 10px;
-
       font-family: var(--mono);
-
       font-size: 10px;
-
       color: #b7ffeb;
-
       backdrop-filter: blur(12px);
-
       display: none;
-
       pointer-events: auto;
-
       cursor: pointer;
-
       max-width: min(260px, 56vw);
-
       white-space: nowrap;
-
       overflow: hidden;
-
       text-overflow: ellipsis;
-
     }
-
-
 
     .match-banner.visible {
-
       display: block;
-
     }
-
-
 
     /* Species database inside drawer */
-
     .species-search {
-
       width: 100%;
-
       padding: 8px 11px;
-
       border-radius: 9px;
-
       border: 1px solid var(--border);
-
       background: rgba(255, 255, 255, 0.05);
-
       color: var(--text);
-
       font-size: 12px;
-
       font-family: var(--sans);
-
       margin-bottom: 10px;
-
       outline: none;
-
       user-select: text;
-
     }
-
-
 
     .species-search:focus {
-
       border-color: var(--accent);
-
     }
-
-
 
     .species-list {
-
       display: flex;
-
       flex-direction: column;
-
       gap: 8px;
-
     }
-
-
 
     .species-card {
-
       border: 1px solid var(--border);
-
       background: rgba(255, 255, 255, 0.035);
-
       border-radius: 12px;
-
       padding: 10px 11px;
-
       display: flex;
-
       flex-direction: column;
-
       gap: 5px;
-
       transition: border-color 0.16s, background 0.16s;
-
     }
-
-
 
     .species-card.selected {
-
       border-color: rgba(56, 228, 182, 0.65);
-
       background: rgba(56, 228, 182, 0.08);
-
     }
-
-
 
     .species-card-top {
-
       display: flex;
-
       justify-content: space-between;
-
       align-items: flex-start;
-
       gap: 8px;
-
     }
-
-
 
     .species-card-name {
-
       font-size: 13px;
-
       font-weight: 600;
-
       color: var(--text);
-
     }
-
-
 
     .species-card-sci {
-
       font-size: 11px;
-
       font-style: italic;
-
       color: var(--text-muted);
-
     }
-
-
 
     .species-freq-badge {
-
       font-family: var(--mono);
-
       font-size: 10px;
-
       color: #a9ffe8;
-
       background: rgba(56, 228, 182, 0.14);
-
       border: 1px solid rgba(56, 228, 182, 0.35);
-
       padding: 2px 6px;
-
       border-radius: 6px;
-
       white-space: nowrap;
-
       flex-shrink: 0;
-
     }
-
-
 
     .species-card-desc {
-
       font-size: 11px;
-
       line-height: 1.45;
-
       color: rgba(230, 236, 246, 0.78);
-
     }
-
-
 
     .species-card-meta {
-
       font-size: 10px;
-
       color: var(--text-muted);
-
       font-family: var(--mono);
-
     }
-
-
 
     .species-card-actions {
-
       display: flex;
-
       gap: 6px;
-
       margin-top: 3px;
-
       flex-wrap: wrap;
-
     }
-
-
 
     .birdnet-note {
-
       margin-top: 12px;
-
       padding: 9px 11px;
-
       border-radius: 10px;
-
       border: 1px dashed rgba(255, 255, 255, 0.18);
-
       background: rgba(255, 255, 255, 0.025);
-
       font-size: 11px;
-
       line-height: 1.45;
-
       color: var(--text-muted);
-
     }
-
-  
 
     /* Xeno-canto API v3 integration block */
-
     .xc-box {
-
       border: 1px solid rgba(56, 228, 182, 0.28);
-
       background: rgba(56, 228, 182, 0.05);
-
       border-radius: 12px;
-
       padding: 10px 11px;
-
       margin-bottom: 12px;
-
       display: flex;
-
       flex-direction: column;
-
       gap: 7px;
-
     }
-
-
 
     .xc-title-row {
-
       display: flex;
-
       justify-content: space-between;
-
       align-items: center;
-
       font-size: 11px;
-
       font-weight: 600;
-
       color: #b7ffeb;
-
     }
-
-
 
     .xc-link {
-
       color: var(--accent);
-
       text-decoration: none;
-
       font-weight: 500;
-
     }
-
-
 
     .xc-link:hover {
-
       text-decoration: underline;
-
     }
-
-
 
     .xc-row {
-
       display: flex;
-
       gap: 6px;
-
       align-items: center;
-
     }
-
-
 
     .xc-input {
-
       flex: 1;
-
       min-width: 0;
-
       padding: 7px 9px;
-
       border-radius: 8px;
-
       border: 1px solid var(--border);
-
       background: rgba(0, 0, 0, 0.35);
-
       color: var(--text);
-
       font-size: 11px;
-
       font-family: var(--mono);
-
       outline: none;
-
       user-select: text;
-
     }
-
-
 
     .xc-input:focus {
-
       border-color: var(--accent);
-
     }
-
-
 
     .xc-filters {
-
       display: flex;
-
       gap: 6px;
-
       flex-wrap: wrap;
-
     }
-
-
 
     .xc-status {
-
       font-family: var(--mono);
-
       font-size: 10px;
-
       color: var(--text-muted);
-
       line-height: 1.4;
-
     }
-
-
 
     .xc-status.err {
-
       color: #ff99a5;
-
     }
-
-
 
     .xc-results {
-
       display: flex;
-
       flex-direction: column;
-
       gap: 6px;
-
       max-height: 220px;
-
       overflow-y: auto;
-
     }
-
-
 
     .xc-rec-card {
-
       border: 1px solid var(--border);
-
       background: rgba(0, 0, 0, 0.28);
-
       border-radius: 9px;
-
       padding: 8px 9px;
-
       display: flex;
-
       flex-direction: column;
-
       gap: 4px;
-
     }
-
-
 
     .xc-rec-head {
-
       display: flex;
-
       justify-content: space-between;
-
       align-items: center;
-
       gap: 6px;
-
     }
-
-
 
     .xc-rec-title {
-
       font-size: 12px;
-
       font-weight: 600;
-
       color: var(--text);
-
       white-space: nowrap;
-
       overflow: hidden;
-
       text-overflow: ellipsis;
-
     }
-
-
 
     .xc-q-badge {
-
       font-family: var(--mono);
-
       font-size: 9px;
-
       padding: 1px 5px;
-
       border-radius: 4px;
-
       border: 1px solid rgba(255, 255, 255, 0.22);
-
       color: var(--text);
-
       flex-shrink: 0;
-
     }
-
-
 
     .xc-q-badge.qa {
-
       border-color: rgba(56, 228, 182, 0.6);
-
       color: #a9ffe8;
-
     }
-
-
 
     .xc-rec-meta {
-
       font-family: var(--mono);
-
       font-size: 9.5px;
-
       color: var(--text-muted);
-
     }
-
-
 
     .section-divider {
-
       font-size: 10px;
-
       font-family: var(--mono);
-
       text-transform: uppercase;
-
       letter-spacing: 0.06em;
-
       color: var(--text-muted);
-
       margin: 4px 0 8px 0;
-
     }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="Visualização 3D dos cantos de aves"></canvas>
 
-  &lt;/style&gt;
-
-&lt;/head&gt;
-
-&lt;body&gt;
-
-  &lt;canvas id=&quot;stage&quot; aria-label=&quot;Visualização 3D dos cantos de aves&quot;&gt;&lt;/canvas&gt;
-
-
-
-  &lt;!-- Top Telemetry HUD --&gt;
-
-  &lt;header class=&quot;hud-top&quot;&gt;
-
-    &lt;div class=&quot;brand&quot;&gt;
-
-      &lt;div class=&quot;brand-title&quot;&gt;
-
-        &lt;span class=&quot;status-dot&quot; id=&quot;statusDot&quot;&gt;&lt;/span&gt;
-
+  <!-- Top Telemetry HUD -->
+  <header class="hud-top">
+    <div class="brand">
+      <div class="brand-title">
+        <span class="status-dot" id="statusDot"></span>
         BioSound 3D
-
-      &lt;/div&gt;
-
-      &lt;div class=&quot;brand-sub&quot; id=&quot;modeBadge&quot;&gt;PRÉVIA GENERATIVA&lt;/div&gt;
-
-    &lt;/div&gt;
-
-    &lt;div class=&quot;telemetry&quot;&gt;
-
-      &lt;div&gt;&lt;span class=&quot;dim&quot;&gt;Amplitude:&lt;/span&gt; &lt;span id=&quot;ampVal&quot;&gt;0.0000&lt;/span&gt;&lt;/div&gt;
-
-      &lt;div&gt;&lt;span class=&quot;dim&quot;&gt;Tempo:&lt;/span&gt; &lt;span id=&quot;timeVal&quot;&gt;0.00s&lt;/span&gt;&lt;/div&gt;
-
-      &lt;div&gt;&lt;span class=&quot;dim&quot;&gt;Freq:&lt;/span&gt; &lt;span id=&quot;freqVal&quot;&gt;— Hz&lt;/span&gt;&lt;/div&gt;
-
-    &lt;/div&gt;
-
-  &lt;/header&gt;
-
-
-
-  &lt;!-- Live Species Frequency Match Banner --&gt;
-
-  &lt;div class=&quot;match-banner&quot; id=&quot;matchBanner&quot; title=&quot;Toque para abrir o banco de espécies&quot;&gt;&lt;/div&gt;
-
-
-
-  &lt;!-- Playback bar for uploaded/recorded files --&gt;
-
-  &lt;div class=&quot;audio-bar&quot; id=&quot;audioBar&quot;&gt;
-
-    &lt;button class=&quot;btn&quot; id=&quot;playPauseBtn&quot; style=&quot;padding:5px 9px;&quot; title=&quot;Tocar / Pausar&quot;&gt;
-
-      &lt;span class=&quot;btn-icon&quot; id=&quot;playPauseIcon&quot;&gt;
-
-        &lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;polygon points=&quot;6 4 20 12 6 20 6 4&quot;/&gt;&lt;/svg&gt;
-
-      &lt;/span&gt;
-
-    &lt;/button&gt;
-
-    &lt;input type=&quot;range&quot; id=&quot;seekSlider&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;0&quot; step=&quot;0.1&quot; aria-label=&quot;Progresso do áudio&quot; /&gt;
-
-    &lt;span class=&quot;control-val&quot; id=&quot;fileTimeVal&quot;&gt;0:00&lt;/span&gt;
-
-  &lt;/div&gt;
-
-
-
-  &lt;!-- Right Vertical Frequency Scale --&gt;
-
-  &lt;aside class=&quot;freq-scale&quot; aria-hidden=&quot;true&quot;&gt;
-
-    &lt;div class=&quot;freq-labels&quot;&gt;
-
-      &lt;span&gt;10 kHz&lt;/span&gt;
-
-      &lt;span&gt;6 kHz&lt;/span&gt;
-
-      &lt;span&gt;3 kHz&lt;/span&gt;
-
-      &lt;span&gt;1.2 kHz&lt;/span&gt;
-
-      &lt;span&gt;300 Hz&lt;/span&gt;
-
-    &lt;/div&gt;
-
-    &lt;div class=&quot;freq-bar-wrap&quot;&gt;
-
-      &lt;div class=&quot;freq-ref-band&quot; id=&quot;freqRefBand&quot;&gt;&lt;/div&gt;
-
-      &lt;div class=&quot;freq-pointer&quot; id=&quot;freqPointer&quot;&gt;&lt;/div&gt;
-
-    &lt;/div&gt;
-
-  &lt;/aside&gt;
-
-
-
-  &lt;!-- Bottom-left Species Info &amp; Optional Thumbnail --&gt;
-
-  &lt;div class=&quot;species-corner&quot;&gt;
-
-    &lt;div class=&quot;thumb-box&quot; id=&quot;thumbBox&quot;&gt;
-
-      &lt;img id=&quot;thumbImg&quot; alt=&quot;Miniatura da ave&quot; style=&quot;display:none;&quot; /&gt;
-
-      &lt;video id=&quot;thumbVideo&quot; muted loop playsinline style=&quot;display:none;&quot;&gt;&lt;/video&gt;
-
-    &lt;/div&gt;
-
-    &lt;div class=&quot;species-meta&quot; id=&quot;speciesMetaBtn&quot; title=&quot;Toque para editar o nome da espécie&quot;&gt;
-
-      &lt;div class=&quot;species-name&quot; id=&quot;speciesName&quot;&gt;Sabiá-laranjeira (Demo)&lt;/div&gt;
-
-      &lt;div class=&quot;species-sci&quot; id=&quot;speciesSci&quot;&gt;Turdus rufiventris · arraste para girar 3D&lt;/div&gt;
-
-    &lt;/div&gt;
-
-  &lt;/div&gt;
-
-
-
-  &lt;!-- Settings / Library Drawer --&gt;
-
-  &lt;section class=&quot;drawer&quot; id=&quot;drawer&quot; aria-label=&quot;Configurações e biblioteca&quot;&gt;
-
-    &lt;div class=&quot;drawer-header&quot;&gt;
-
-      &lt;span class=&quot;drawer-title&quot;&gt;Controles de Campo&lt;/span&gt;
-
-      &lt;button class=&quot;btn&quot; id=&quot;closeDrawerBtn&quot; style=&quot;padding:5px 9px;&quot;&gt;Fechar&lt;/button&gt;
-
-    &lt;/div&gt;
-
-
+      </div>
+      <div class="brand-sub" id="modeBadge">PRÉVIA GENERATIVA</div>
+    </div>
+    <div class="telemetry">
+      <div><span class="dim">Amplitude:</span> <span id="ampVal">0.0000</span></div>
+      <div><span class="dim">Tempo:</span> <span id="timeVal">0.00s</span></div>
+      <div><span class="dim">Freq:</span> <span id="freqVal">— Hz</span></div>
+    </div>
+  </header>
+
+  <!-- Live Species Frequency Match Banner -->
+  <div class="match-banner" id="matchBanner" title="Toque para abrir o banco de espécies"></div>
+
+  <!-- Playback bar for uploaded/recorded files -->
+  <div class="audio-bar" id="audioBar">
+    <button class="btn" id="playPauseBtn" style="padding:5px 9px;" title="Tocar / Pausar">
+      <span class="btn-icon" id="playPauseIcon">
+        <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      </span>
+    </button>
+    <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" aria-label="Progresso do áudio" />
+    <span class="control-val" id="fileTimeVal">0:00</span>
+  </div>
+
+  <!-- Right Vertical Frequency Scale -->
+  <aside class="freq-scale" aria-hidden="true">
+    <div class="freq-labels">
+      <span>10 kHz</span>
+      <span>6 kHz</span>
+      <span>3 kHz</span>
+      <span>1.2 kHz</span>
+      <span>300 Hz</span>
+    </div>
+    <div class="freq-bar-wrap">
+      <div class="freq-ref-band" id="freqRefBand"></div>
+      <div class="freq-pointer" id="freqPointer"></div>
+    </div>
+  </aside>
+
+  <!-- Bottom-left Species Info & Optional Thumbnail -->
+  <div class="species-corner">
+    <div class="thumb-box" id="thumbBox">
+      <img id="thumbImg" alt="Miniatura da ave" style="display:none;" />
+      <video id="thumbVideo" muted loop playsinline style="display:none;"></video>
+    </div>
+    <div class="species-meta" id="speciesMetaBtn" title="Toque para editar o nome da espécie">
+      <div class="species-name" id="speciesName">Sabiá-laranjeira (Demo)</div>
+      <div class="species-sci" id="speciesSci">Turdus rufiventris · arraste para girar 3D</div>
+    </div>
+  </div>
+
+  <!-- Settings / Library Drawer -->
+  <section class="drawer" id="drawer" aria-label="Configurações e biblioteca">
+    <div class="drawer-header">
+      <span class="drawer-title">Controles de Campo</span>
+      <button class="btn" id="closeDrawerBtn" style="padding:5px 9px;">Fechar</button>
+    </div>
 
     <div class="tabs">
-
-      <button class="tab-btn active" data-tab="audio">Áudio & Filtro</button>
-
+      <button class="tab-btn active" data-tab="audio">Áudio &amp; Filtro</button>
       <button class="tab-btn" data-tab="visual">Visual 3D</button>
-
       <button class="tab-btn" data-tab="takes">Gravações (<span id="takeCount">0</span>)</button>
-
       <button class="tab-btn" data-tab="species">Espécies</button>
-
     </div>
-
-
 
     <!-- Tab: Audio -->
-
     <div class="tab-panel" id="tab-audio">
-
       <div class="control-group">
-
         <div class="control-row">
-
           <span>Filtro corta-vento (High-Pass)</span>
-
           <span class="control-val" id="hpVal">300 Hz</span>
-
         </div>
-
         <input type="range" id="hpSlider" min="20" max="1500" step="10" value="300" />
-
       </div>
 
-
-
       <div class="control-group">
-
         <div class="control-row">
-
           <span>Limiar de sensibilidade</span>
-
           <span style="display:flex; align-items:center; gap:6px;">
-
             <span class="control-val" id="threshVal">0.08 AUTO</span>
-
             <button class="toggle-chip on" id="autoThreshBtn" style="padding:2px 7px; font-size:10px; border-radius:6px;">Auto</button>
-
           </span>
-
         </div>
-
         <input type="range" id="threshSlider" min="0.02" max="0.45" step="0.01" value="0.08" />
-
         <div style="font-family:var(--mono); font-size:9.5px; color:var(--text-muted); margin-top:4px;" id="noiseFloorLabel">Ruído base: calibrando…</div>
-
       </div>
-
-
 
       <div class="control-group">
-
         <div class="control-row">
-
           <span>Canto sintetizado (Demo)</span>
-
         </div>
-
         <div class="preset-grid">
-
           <button class="toggle-chip on" data-preset="sabia">Sabiá</button>
-
           <button class="toggle-chip" data-preset="bemtevi">Bem-te-vi</button>
-
           <button class="toggle-chip" data-preset="trinado">Trinado</button>
-
         </div>
-
       </div>
-
-
 
       <div class="media-row">
-
         <button class="btn" id="pickAudioBtn">
-
           <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
-
           Subir Áudio
-
         </button>
-
         <button class="btn" id="pickThumbBtn">
-
           <span class="btn-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
-
           Foto/Vídeo canto
-
         </button>
-
       </div>
-
     </div>
-
-
 
     <!-- Tab: Visual -->
-
     <div class="tab-panel" id="tab-visual" style="display:none;">
-
       <div class="control-group">
-
         <div class="control-row">
-
           <span>Tempo de vida dos nós (Lifetime)</span>
-
           <span class="control-val" id="lifeVal">6.0 s</span>
-
         </div>
-
         <input type="range" id="lifeSlider" min="2" max="12" step="0.5" value="6" />
-
       </div>
-
-
 
       <div class="control-group">
-
         <div class="control-row">
-
           <span>Escala da escultura</span>
-
           <span class="control-val" id="spreadVal">1.0×</span>
-
         </div>
-
         <input type="range" id="spreadSlider" min="0.5" max="1.8" step="0.1" value="1.0" />
-
       </div>
-
-
 
       <div class="toggle-grid">
-
         <button class="toggle-chip on" id="toggleLabels">Rótulos de dados</button>
-
         <button class="toggle-chip on" id="toggleLines">Malha de linhas</button>
-
         <button class="toggle-chip on" id="toggleRotate">Auto-rotação</button>
-
         <button class="toggle-chip" id="toggleClear">Limpar pontos</button>
-
       </div>
-
     </div>
-
-
 
     <!-- Tab: Species Database -->
-
     <div class="tab-panel" id="tab-species" style="display:none;">
-
       <div class="xc-box">
-
         <div class="xc-title-row">
-
           <span>API Xeno-canto v3 (Busca ao vivo)</span>
-
           <a class="xc-link" href="https://xeno-canto.org/account" target="_blank" rel="noopener">Obter chave ↗</a>
-
         </div>
-
         <div class="xc-row">
-
           <input type="password" class="xc-input" id="xcApiKey" placeholder="Cole sua chave de API do Xeno-canto..." autocomplete="off" />
-
           <button class="btn" id="xcSaveKeyBtn" style="padding:6px 9px; font-size:11px;">Salvar</button>
-
         </div>
-
         <div class="xc-row">
-
           <input type="text" class="xc-input" id="xcQueryInput" placeholder="Ex.: Turdus rufiventris ou Bem-te-vi" style="font-family:var(--sans);" />
-
           <button class="btn active" id="xcSearchBtn" style="padding:6px 10px; font-size:11px;">Buscar</button>
-
         </div>
-
         <div class="xc-filters">
-
           <button class="toggle-chip on" id="xcFilterBrazil" style="padding:4px 8px; font-size:10px;">Somente Brasil</button>
-
           <button class="toggle-chip on" id="xcFilterQuality" style="padding:4px 8px; font-size:10px;">Qualidade A/B</button>
-
         </div>
-
         <div class="xc-status" id="xcStatus">Requer chave gratuita do Xeno-canto v3 para consultar as gravações ao vivo.</div>
-
         <div class="xc-results" id="xcResults"></div>
-
       </div>
-
-
 
       <div class="section-divider">Guia offline verificado (MG / Brasil)</div>
-
       <input type="text" class="species-search" id="speciesSearch" placeholder="Buscar espécie (ex.: Sabiá, Tico-tico, Coleirinho)..." />
-
       <div class="species-list" id="speciesList"></div>
-
       <div class="birdnet-note">
-
         <strong>Precisão científica:</strong> o comparador abaixo cruza apenas a <em>frequência dominante</em> do áudio como triagem rápida. Para identificação automática confiável em campo, a etapa futura recomendada é integrar o modelo gratuito <strong>BirdNET</strong> (Cornell Lab / TU Chemnitz).
-
       </div>
-
     </div>
-
-
 
     <!-- Tab: Takes -->
-
     <div class="tab-panel" id="tab-takes" style="display:none;">
-
       <div id="takeList" class="take-list">
-
         <div class="empty-msg">Nenhuma gravação nesta sessão ainda.<br />Use o botão <strong>Gravar</strong> no menu inferior para capturar um canto direto do microfone.</div>
-
       </div>
-
     </div>
+  </section>
 
-  &lt;/section&gt;
-
-
-
-  &lt;!-- Primary Bottom Action Dock --&gt;
-
-  &lt;nav class=&quot;dock&quot; aria-label=&quot;Ações principais&quot;&gt;
-
-    &lt;div class=&quot;dock-bar&quot;&gt;
-
-      &lt;button class=&quot;btn&quot; id=&quot;micBtn&quot; title=&quot;Ativar microfone ao vivo&quot;&gt;
-
-        &lt;span class=&quot;btn-icon&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;path d=&quot;M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z&quot;/&gt;&lt;path d=&quot;M19 10v2a7 7 0 0 1-14 0v-2&quot;/&gt;&lt;line x1=&quot;12&quot; y1=&quot;19&quot; x2=&quot;12&quot; y2=&quot;23&quot;/&gt;&lt;line x1=&quot;8&quot; y1=&quot;23&quot; x2=&quot;16&quot; y2=&quot;23&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;
-
-        &lt;span&gt;Mic&lt;/span&gt;
-
-      &lt;/button&gt;
-
-
+  <!-- Primary Bottom Action Dock -->
+  <nav class="dock" aria-label="Ações principais">
+    <div class="dock-bar">
+      <button class="btn" id="micBtn" title="Ativar microfone ao vivo">
+        <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
+        <span>Mic</span>
+      </button>
 
       <button class="btn" id="recBtn" title="Gravar trecho de áudio">
-
         <span class="btn-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg></span>
-
         <span id="recLabel">Gravar</span>
-
       </button>
-
-
 
       <button class="btn" id="demoBtn" title="Tocar canto sintetizado de demonstração">
-
         <span class="btn-icon"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
-
         <span id="demoLabel">Demo</span>
-
       </button>
-
-
 
       <button class="btn" id="resetCamBtn" title="Centralizar câmera 3D">
-
         <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
-
         <span class="btn-label-hide-sm">Câmera</span>
-
       </button>
-
-
 
       <button class="btn" id="speciesDockBtn" title="Abrir banco de espécies">
-
         <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-
         <span class="btn-label-hide-sm">Espécies</span>
-
       </button>
-
-
 
       <button class="btn" id="settingsBtn" title="Abrir ajustes e gravações">
-
         <span class="btn-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>
-
         <span>Ajustes</span>
-
       </button>
-
     </div>
+  </nav>
 
-  &lt;/nav&gt;
+  <!-- Rename Species Modal -->
+  <div class="modal-backdrop" id="renameModal">
+    <div class="modal-card">
+      <h3>Identificar espécie / gravação</h3>
+      <input type="text" class="field-input" id="inputSpeciesName" placeholder="Ex.: Sabiá-laranjeira" />
+      <input type="text" class="field-input" id="inputSpeciesSci" placeholder="Ex.: Turdus rufiventris" />
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button class="btn" id="cancelRenameBtn">Cancelar</button>
+        <button class="btn active" id="saveRenameBtn">Salvar</button>
+      </div>
+    </div>
+  </div>
 
+  <div class="toast" id="toast"></div>
 
+  <input type="file" id="audioFileInput" class="hidden-input" accept="audio/*" />
+  <input type="file" id="thumbFileInput" class="hidden-input" accept="image/*,video/*" />
 
-  &lt;!-- Rename Species Modal --&gt;
-
-  &lt;div class=&quot;modal-backdrop&quot; id=&quot;renameModal&quot;&gt;
-
-    &lt;div class=&quot;modal-card&quot;&gt;
-
-      &lt;h3&gt;Identificar espécie / gravação&lt;/h3&gt;
-
-      &lt;input type=&quot;text&quot; class=&quot;field-input&quot; id=&quot;inputSpeciesName&quot; placeholder=&quot;Ex.: Sabiá-laranjeira&quot; /&gt;
-
-      &lt;input type=&quot;text&quot; class=&quot;field-input&quot; id=&quot;inputSpeciesSci&quot; placeholder=&quot;Ex.: Turdus rufiventris&quot; /&gt;
-
-      &lt;div style=&quot;display:flex; justify-content:flex-end; gap:8px; margin-top:4px;&quot;&gt;
-
-        &lt;button class=&quot;btn&quot; id=&quot;cancelRenameBtn&quot;&gt;Cancelar&lt;/button&gt;
-
-        &lt;button class=&quot;btn active&quot; id=&quot;saveRenameBtn&quot;&gt;Salvar&lt;/button&gt;
-
-      &lt;/div&gt;
-
-    &lt;/div&gt;
-
-  &lt;/div&gt;
-
-
-
-  &lt;div class=&quot;toast&quot; id=&quot;toast&quot;&gt;&lt;/div&gt;
-
-
-
-  &lt;input type=&quot;file&quot; id=&quot;audioFileInput&quot; class=&quot;hidden-input&quot; accept=&quot;audio/*&quot; /&gt;
-
-  &lt;input type=&quot;file&quot; id=&quot;thumbFileInput&quot; class=&quot;hidden-input&quot; accept=&quot;image/*,video/*&quot; /&gt;
-
-
-
-  &lt;script&gt;
-
-    (() =&gt; {
-
+  <script>
+    (() => {
       // --- DOM Refs ---
-
-      const canvas = document.getElementById(&#39;stage&#39;);
-
-      const ctx = canvas.getContext(&#39;2d&#39;);
-
-      const statusDot = document.getElementById(&#39;statusDot&#39;);
-
-      const modeBadge = document.getElementById(&#39;modeBadge&#39;);
-
-      const ampVal = document.getElementById(&#39;ampVal&#39;);
-
-      const timeVal = document.getElementById(&#39;timeVal&#39;);
-
-      const freqVal = document.getElementById(&#39;freqVal&#39;);
-
-      const freqPointer = document.getElementById(&#39;freqPointer&#39;);
-
-
-
-      const micBtn = document.getElementById(&#39;micBtn&#39;);
-
-      const recBtn = document.getElementById(&#39;recBtn&#39;);
-
-      const recLabel = document.getElementById(&#39;recLabel&#39;);
-
-      const demoBtn = document.getElementById(&#39;demoBtn&#39;);
-
-      const demoLabel = document.getElementById(&#39;demoLabel&#39;);
-
-      const resetCamBtn = document.getElementById(&#39;resetCamBtn&#39;);
-
-      const settingsBtn = document.getElementById(&#39;settingsBtn&#39;);
-
-      const closeDrawerBtn = document.getElementById(&#39;closeDrawerBtn&#39;);
-
-      const drawer = document.getElementById(&#39;drawer&#39;);
-
-
-
-      const audioBar = document.getElementById(&#39;audioBar&#39;);
-
-      const playPauseBtn = document.getElementById(&#39;playPauseBtn&#39;);
-
-      const playPauseIcon = document.getElementById(&#39;playPauseIcon&#39;);
-
-      const seekSlider = document.getElementById(&#39;seekSlider&#39;);
-
-      const fileTimeVal = document.getElementById(&#39;fileTimeVal&#39;);
-
-
-
-      const hpSlider = document.getElementById(&#39;hpSlider&#39;);
-
-      const hpVal = document.getElementById(&#39;hpVal&#39;);
-
-      const threshSlider = document.getElementById(&#39;threshSlider&#39;);
-
-      const threshVal = document.getElementById(&#39;threshVal&#39;);
-
-      const autoThreshBtn = document.getElementById(&#39;autoThreshBtn&#39;);
-
-      const noiseFloorLabel = document.getElementById(&#39;noiseFloorLabel&#39;);
-
-      const lifeSlider = document.getElementById(&#39;lifeSlider&#39;);
-
-      const lifeVal = document.getElementById(&#39;lifeVal&#39;);
-
-      const spreadSlider = document.getElementById(&#39;spreadSlider&#39;);
-
-      const spreadVal = document.getElementById(&#39;spreadVal&#39;);
-
-
-
-      const toggleLabels = document.getElementById(&#39;toggleLabels&#39;);
-
-      const toggleLines = document.getElementById(&#39;toggleLines&#39;);
-
-      const toggleRotate = document.getElementById(&#39;toggleRotate&#39;);
-
-      const toggleClear = document.getElementById(&#39;toggleClear&#39;);
-
-
-
-      const pickAudioBtn = document.getElementById(&#39;pickAudioBtn&#39;);
-
-      const audioFileInput = document.getElementById(&#39;audioFileInput&#39;);
-
-      const pickThumbBtn = document.getElementById(&#39;pickThumbBtn&#39;);
-
-      const thumbFileInput = document.getElementById(&#39;thumbFileInput&#39;);
-
-      const thumbBox = document.getElementById(&#39;thumbBox&#39;);
-
-      const thumbImg = document.getElementById(&#39;thumbImg&#39;);
-
-      const thumbVideo = document.getElementById(&#39;thumbVideo&#39;);
-
-
-
-      const speciesMetaBtn = document.getElementById(&#39;speciesMetaBtn&#39;);
-
-      const speciesNameEl = document.getElementById(&#39;speciesName&#39;);
-
-      const speciesSciEl = document.getElementById(&#39;speciesSci&#39;);
-
-      const renameModal = document.getElementById(&#39;renameModal&#39;);
-
-      const inputSpeciesName = document.getElementById(&#39;inputSpeciesName&#39;);
-
-      const inputSpeciesSci = document.getElementById(&#39;inputSpeciesSci&#39;);
-
-      const cancelRenameBtn = document.getElementById(&#39;cancelRenameBtn&#39;);
-
-      const saveRenameBtn = document.getElementById(&#39;saveRenameBtn&#39;);
-
-
-
-      const takeList = document.getElementById(&#39;takeList&#39;);
-
-      const takeCount = document.getElementById(&#39;takeCount&#39;);
-
-      const toastEl = document.getElementById(&#39;toast&#39;);
-
-
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const statusDot = document.getElementById('statusDot');
+      const modeBadge = document.getElementById('modeBadge');
+      const ampVal = document.getElementById('ampVal');
+      const timeVal = document.getElementById('timeVal');
+      const freqVal = document.getElementById('freqVal');
+      const freqPointer = document.getElementById('freqPointer');
+
+      const micBtn = document.getElementById('micBtn');
+      const recBtn = document.getElementById('recBtn');
+      const recLabel = document.getElementById('recLabel');
+      const demoBtn = document.getElementById('demoBtn');
+      const demoLabel = document.getElementById('demoLabel');
+      const resetCamBtn = document.getElementById('resetCamBtn');
+      const settingsBtn = document.getElementById('settingsBtn');
+      const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+      const drawer = document.getElementById('drawer');
+
+      const audioBar = document.getElementById('audioBar');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playPauseIcon = document.getElementById('playPauseIcon');
+      const seekSlider = document.getElementById('seekSlider');
+      const fileTimeVal = document.getElementById('fileTimeVal');
+
+      const hpSlider = document.getElementById('hpSlider');
+      const hpVal = document.getElementById('hpVal');
+      const threshSlider = document.getElementById('threshSlider');
+      const threshVal = document.getElementById('threshVal');
+      const autoThreshBtn = document.getElementById('autoThreshBtn');
+      const noiseFloorLabel = document.getElementById('noiseFloorLabel');
+      const lifeSlider = document.getElementById('lifeSlider');
+      const lifeVal = document.getElementById('lifeVal');
+      const spreadSlider = document.getElementById('spreadSlider');
+      const spreadVal = document.getElementById('spreadVal');
+
+      const toggleLabels = document.getElementById('toggleLabels');
+      const toggleLines = document.getElementById('toggleLines');
+      const toggleRotate = document.getElementById('toggleRotate');
+      const toggleClear = document.getElementById('toggleClear');
+
+      const pickAudioBtn = document.getElementById('pickAudioBtn');
+      const audioFileInput = document.getElementById('audioFileInput');
+      const pickThumbBtn = document.getElementById('pickThumbBtn');
+      const thumbFileInput = document.getElementById('thumbFileInput');
+      const thumbBox = document.getElementById('thumbBox');
+      const thumbImg = document.getElementById('thumbImg');
+      const thumbVideo = document.getElementById('thumbVideo');
+
+      const speciesMetaBtn = document.getElementById('speciesMetaBtn');
+      const speciesNameEl = document.getElementById('speciesName');
+      const speciesSciEl = document.getElementById('speciesSci');
+      const renameModal = document.getElementById('renameModal');
+      const inputSpeciesName = document.getElementById('inputSpeciesName');
+      const inputSpeciesSci = document.getElementById('inputSpeciesSci');
+      const cancelRenameBtn = document.getElementById('cancelRenameBtn');
+      const saveRenameBtn = document.getElementById('saveRenameBtn');
+
+      const takeList = document.getElementById('takeList');
+      const takeCount = document.getElementById('takeCount');
+      const toastEl = document.getElementById('toast');
+
+      const MONO_FONT =
+        getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() ||
+        'ui-monospace, monospace';
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
       // --- State ---
-
       const state = {
-
-        mode: &#39;idle_preview&#39;, // &#39;idle_preview&#39; | &#39;mic&#39; | &#39;demo&#39; | &#39;file&#39;
-
-        demoPreset: &#39;sabia&#39;,
-
+        mode: 'idle_preview', // 'idle_preview' | 'mic' | 'demo' | 'file'
+        demoPreset: 'sabia',
         highPassHz: 300,
-
         threshold: 0.08,
-
         autoThreshold: true,
-
         ampHistory: [],
-
         noiseFloor: 0.02,
-
         lastAutoUpdate: 0,
-
         lifetimeSec: 6.0,
-
         spread: 1.0,
-
         showLabels: true,
-
         showLines: true,
-
         autoRotate: true,
-
         recording: false,
-
         sessionTime: 0,
-
         lastEmissionTime: 0,
-
         currentAmp: 0,
-
         currentFreq: 0,
-
         // Camera spherical coords
-
         yaw: 0.55,
-
         pitch: 0.28,
-
         distance: 560,
-
         isDragging: false,
-
         lastPointerX: 0,
-
         lastPointerY: 0,
-
         pinchDist: null,
-
         // Data points (3D sculpture nodes)
-
         nodes: [],
-
         maxNodes: 260,
-
         takes: [],
-
       };
 
-
+      function resetSessionTimeline() {
+        state.sessionTime = 0;
+        state.lastEmissionTime = 0;
+        state.lastAutoUpdate = 0;
+        state.nodes = [];
+      }
 
       // Audio graph state
-
       let audioCtx = null;
-
       let analyser = null;
-
       let highPass = null;
-
       let micStream = null;
-
       let micSource = null;
-
       let fileAudioEl = null;
-
       let fileSource = null;
-
       let freqData = null;
-
       let timeData = null;
-
       let demoTimer = null;
-
       let mediaRecorder = null;
-
       let recordedChunks = [];
-
       let recStartMs = 0;
 
-
-
       // Toast helper
-
       let toastTimeout = null;
-
       function showToast(msg) {
-
         toastEl.textContent = msg;
-
-        toastEl.classList.add(&#39;show&#39;);
-
+        toastEl.classList.add('show');
         clearTimeout(toastTimeout);
-
-        toastTimeout = setTimeout(() =&gt; toastEl.classList.remove(&#39;show&#39;), 2600);
-
+        toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2600);
       }
-
-
 
       // Species presets
-
       const PRESETS = {
-
-        sabia: { name: &#39;Sabiá-laranjeira (Demo)&#39;, sci: &#39;Turdus rufiventris · síntese Web Audio&#39; },
-
-        bemtevi: { name: &#39;Bem-te-vi (Demo)&#39;, sci: &#39;Pitangus sulphuratus · síntese Web Audio&#39; },
-
-        trinado: { name: &#39;Trinado Agudo (Demo)&#39;, sci: &#39;Padrão oscilatório · síntese Web Audio&#39; },
-
+        sabia: { name: 'Sabiá-laranjeira (Demo)', sci: 'Turdus rufiventris · síntese Web Audio' },
+        bemtevi: { name: 'Bem-te-vi (Demo)', sci: 'Pitangus sulphuratus · síntese Web Audio' },
+        trinado: { name: 'Trinado Agudo (Demo)', sci: 'Padrão oscilatório · síntese Web Audio' },
       };
 
-
-
-      // Frequency (Hz) -&gt; Color mapping matching the vertical spectrum bar
-
+      // Frequency (Hz) -> Color mapping matching the vertical spectrum bar
       function freqToColor(hz) {
-
         const minF = 300;
-
         const maxF = 10000;
-
         const clamped = Math.max(minF, Math.min(maxF, hz || minF));
-
         const t = (Math.log(clamped) - Math.log(minF)) / (Math.log(maxF) - Math.log(minF));
-
         // 0 = low (red/orange), 0.25 = yellow, 0.45 = green, 0.65 = cyan, 0.85 = blue, 1 = violet
-
-        const hue = 12 + t * 265; // 12 (red-orange) -&gt; 277 (violet)
-
+        const hue = 12 + t * 265; // 12 (red-orange) -> 277 (violet)
         const sat = 95;
-
         const light = 62;
-
         return { hue, sat, light, t, css: `hsl(${hue.toFixed(0)}, ${sat}%, ${light}%)` };
-
       }
-
-
 
       // Resize canvas HiDPI
-
       let viewW = 0, viewH = 0;
-
       function resize() {
-
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
         viewW = window.innerWidth;
-
         viewH = window.innerHeight;
-
         canvas.width = Math.floor(viewW * dpr);
-
         canvas.height = Math.floor(viewH * dpr);
-
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
       }
-
-      window.addEventListener(&#39;resize&#39;, resize);
-
+      window.addEventListener('resize', resize);
       resize();
 
-
-
       // --- Audio Context Setup ---
-
       function ensureAudioContext() {
-
         if (!audioCtx) {
-
           const AC = window.AudioContext || window.webkitAudioContext;
-
           audioCtx = new AC();
-
           highPass = audioCtx.createBiquadFilter();
-
-          highPass.type = &#39;highpass&#39;;
-
+          highPass.type = 'highpass';
           highPass.frequency.value = state.highPassHz;
-
           highPass.Q.value = 0.707;
 
-
-
           analyser = audioCtx.createAnalyser();
-
           analyser.fftSize = 2048;
-
           analyser.smoothingTimeConstant = 0.55;
 
-
-
           highPass.connect(analyser);
-
           freqData = new Uint8Array(analyser.frequencyBinCount);
-
           timeData = new Uint8Array(analyser.fftSize);
-
         }
-
-        if (audioCtx.state === &#39;suspended&#39;) {
-
-          audioCtx.resume().catch(() =&gt; {});
-
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
         }
-
       }
-
-
 
       function stopAllSources() {
-
         // Stop demo timer
-
         if (demoTimer) {
-
           clearInterval(demoTimer);
-
           demoTimer = null;
-
         }
-
-        demoBtn.classList.remove(&#39;active&#39;);
-
-        demoLabel.textContent = &#39;Demo&#39;;
-
-
+        demoBtn.classList.remove('active');
+        demoLabel.textContent = 'Demo';
 
         // Disconnect mic
-
         if (micSource) {
-
           try { micSource.disconnect(); } catch (_) {}
-
           micSource = null;
-
         }
-
-        if (micStream &amp;&amp; !state.recording) {
-
-          micStream.getTracks().forEach((t) =&gt; t.stop());
-
+        if (micStream && !state.recording) {
+          micStream.getTracks().forEach((t) => t.stop());
           micStream = null;
-
         }
-
-        micBtn.classList.remove(&#39;active&#39;);
-
-
+        micBtn.classList.remove('active');
 
         // Pause file audio
-
         if (fileAudioEl) {
-
           fileAudioEl.pause();
-
           updatePlayPauseIcon(false);
-
         }
-
-
 
         // Disconnect analyser from speakers when not playing demo/file
-
-        try { analyser &amp;&amp; analyser.disconnect(); } catch (_) {}
-
+        try { analyser && analyser.disconnect(); } catch (_) {}
       }
-
-
 
       function setMode(mode, labelText) {
-
         state.mode = mode;
-
-        statusDot.className = &#39;status-dot&#39;;
-
+        statusDot.className = 'status-dot';
         if (state.recording) {
-
-          statusDot.classList.add(&#39;recording&#39;);
-
-        } else if (mode === &#39;mic&#39; || mode === &#39;demo&#39; || mode === &#39;file&#39;) {
-
-          statusDot.classList.add(&#39;live&#39;);
-
+          statusDot.classList.add('recording');
+        } else if (mode === 'mic' || mode === 'demo' || mode === 'file') {
+          statusDot.classList.add('live');
         }
-
         modeBadge.textContent = labelText;
-
       }
-
-
 
       // --- Live Microphone ---
-
       async function startMic() {
-
         ensureAudioContext();
-
         stopAllSources();
-
-        audioBar.classList.remove(&#39;visible&#39;);
-
-
+        audioBar.classList.remove('visible');
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-
-          showToast(&#39;Microfone não disponível neste navegador.&#39;);
-
+          showToast('Microfone não disponível neste navegador.');
           return;
-
         }
-
         try {
-
           micStream = await navigator.mediaDevices.getUserMedia({
-
             audio: {
-
               echoCancellation: false,
-
               noiseSuppression: false,
-
               autoGainControl: false,
-
             },
-
           });
-
           micSource = audioCtx.createMediaStreamSource(micStream);
-
           micSource.connect(highPass);
-
           // Do NOT connect analyser to destination to prevent feedback loop
-
-          micBtn.classList.add(&#39;active&#39;);
-
-          state.sessionTime = 0;
-
-          state.nodes = [];
-
+          micBtn.classList.add('active');
+          resetSessionTimeline();
           state.ampHistory = [];
-
-          speciesNameEl.textContent = &#39;Microfone ao vivo&#39;;
-
+          speciesNameEl.textContent = 'Microfone ao vivo';
           speciesSciEl.textContent = `Corta-vento ativo em ${state.highPassHz} Hz`;
-
-          setMode(&#39;mic&#39;, &#39;MICROFONE AO VIVO&#39;);
-
-          showToast(&#39;Microfone conectado (sem redução de ruído).&#39;);
-
+          setMode('mic', 'MICROFONE AO VIVO');
+          showToast('Microfone conectado (sem redução de ruído).');
         } catch (err) {
-
-          showToast(&#39;Permissão do microfone negada. Use o modo Demo ou suba um áudio.&#39;);
-
-          setMode(&#39;idle_preview&#39;, &#39;PRÉVIA GENERATIVA&#39;);
-
+          showToast('Permissão do microfone negada. Use o modo Demo ou suba um áudio.');
+          setMode('idle_preview', 'PRÉVIA GENERATIVA');
         }
-
       }
 
-
-
-      micBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
-        if (state.mode === &#39;mic&#39;) {
-
+      micBtn.addEventListener('click', () => {
+        if (state.mode === 'mic') {
           stopAllSources();
-
-          setMode(&#39;idle_preview&#39;, &#39;PRÉVIA GENERATIVA&#39;);
-
-          showToast(&#39;Microfone pausado.&#39;);
-
+          setMode('idle_preview', 'PRÉVIA GENERATIVA');
+          showToast('Microfone pausado.');
         } else {
-
           startMic();
-
         }
-
       });
-
-
 
       // --- Recording in the field ---
-
       async function toggleRecording() {
-
         if (state.recording) {
-
-          if (mediaRecorder &amp;&amp; mediaRecorder.state !== &#39;inactive&#39;) {
-
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
             mediaRecorder.stop();
-
           }
-
           state.recording = false;
-
-          recBtn.classList.remove(&#39;rec-active&#39;);
-
-          recLabel.textContent = &#39;Gravar&#39;;
-
+          recBtn.classList.remove('rec-active');
+          recLabel.textContent = 'Gravar';
+          if (state.mode !== 'mic' && micStream) {
+            micStream.getTracks().forEach((t) => t.stop());
+            micStream = null;
+          }
           setMode(state.mode, modeBadge.textContent);
-
           return;
-
         }
-
-
 
         if (!micStream) {
-
           await startMic();
-
           if (!micStream) return;
-
         }
 
-
-
-        if (typeof MediaRecorder === &#39;undefined&#39;) {
-
-          showToast(&#39;Gravação direta não suportada neste navegador.&#39;);
-
+        if (typeof MediaRecorder === 'undefined') {
+          showToast('Gravação direta não suportada neste navegador.');
           return;
-
         }
-
-
 
         try {
-
           recordedChunks = [];
-
           mediaRecorder = new MediaRecorder(micStream);
-
-          mediaRecorder.ondataavailable = (e) =&gt; {
-
-            if (e.data &amp;&amp; e.data.size &gt; 0) recordedChunks.push(e.data);
-
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
           };
-
-          mediaRecorder.onstop = () =&gt; {
-
-            const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || &#39;audio/webm&#39; });
-
+          mediaRecorder.onstop = () => {
+            const mime = mediaRecorder.mimeType || 'audio/webm';
+            const ext = mime.includes('mp4') ? 'm4a' : (mime.includes('ogg') ? 'ogg' : 'webm');
+            const blob = new Blob(recordedChunks, { type: mime });
             const url = URL.createObjectURL(blob);
-
             const durSec = Math.max(0.1, (performance.now() - recStartMs) / 1000);
-
-            const id = &#39;take_&#39; + Date.now();
-
+            const id = 'take_' + Date.now();
             const takeNum = state.takes.length + 1;
-
-            const nowStr = new Date().toLocaleTimeString(&#39;pt-BR&#39;, { hour: &#39;2-digit&#39;, minute: &#39;2-digit&#39; });
-
+            const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
             state.takes.unshift({
-
               id,
-
               name: `Captura #${takeNum}`,
-
               sub: `${durSec.toFixed(1)}s · ${nowStr}`,
-
               url,
-
+              ext,
               blob,
-
             });
-
             renderTakes();
-
             showToast(`Captura #${takeNum} salva na aba Gravações.`);
-
           };
-
           recStartMs = performance.now();
-
           mediaRecorder.start();
-
           state.recording = true;
-
-          recBtn.classList.add(&#39;rec-active&#39;);
-
-          recLabel.textContent = &#39;Parar&#39;;
-
-          statusDot.classList.add(&#39;recording&#39;);
-
-          showToast(&#39;Gravando áudio do campo...&#39;);
-
+          recBtn.classList.add('rec-active');
+          recLabel.textContent = 'Parar';
+          statusDot.classList.add('recording');
+          showToast('Gravando áudio do campo...');
         } catch (err) {
-
-          showToast(&#39;Não foi possível iniciar a gravação.&#39;);
-
+          showToast('Não foi possível iniciar a gravação.');
         }
-
       }
 
-
-
-      recBtn.addEventListener(&#39;click&#39;, toggleRecording);
-
-
+      recBtn.addEventListener('click', toggleRecording);
 
       // --- Synthesized Bird Song Demo (Web Audio API) ---
-
       function playBirdNote(freqStart, freqEnd, duration, delay, gainPeak = 0.22, vibratoHz = 0, vibratoDepth = 0) {
-
-        if (!audioCtx || state.mode !== &#39;demo&#39;) return;
-
+        if (!audioCtx || state.mode !== 'demo') return;
         const now = audioCtx.currentTime + delay;
-
         const osc = audioCtx.createOscillator();
-
         const gain = audioCtx.createGain();
-
-        osc.type = &#39;sine&#39;;
-
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(freqStart, now);
-
         osc.frequency.exponentialRampToValueAtTime(Math.max(120, freqEnd), now + duration);
 
-
-
-        if (vibratoHz &gt; 0 &amp;&amp; vibratoDepth &gt; 0) {
-
+        if (vibratoHz > 0 && vibratoDepth > 0) {
           const lfo = audioCtx.createOscillator();
-
           const lfoGain = audioCtx.createGain();
-
           lfo.frequency.value = vibratoHz;
-
           lfoGain.gain.value = vibratoDepth;
-
           lfo.connect(lfoGain);
-
           lfoGain.connect(osc.frequency);
-
           lfo.start(now);
-
           lfo.stop(now + duration + 0.04);
-
         }
-
-
 
         gain.gain.setValueAtTime(0.0001, now);
-
         gain.gain.exponentialRampToValueAtTime(gainPeak, now + Math.min(0.03, duration * 0.25));
-
         gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-
-
         osc.connect(gain);
-
         gain.connect(highPass);
-
         osc.start(now);
-
         osc.stop(now + duration + 0.05);
-
       }
-
-
 
       function scheduleDemoPhrase() {
-
         const p = state.demoPreset;
-
-        if (p === &#39;sabia&#39;) {
-
+        if (p === 'sabia') {
           // Melodic rising/falling flute-like whistles
-
           playBirdNote(1950, 2650, 0.34, 0.00, 0.22, 6, 40);
-
           playBirdNote(2450, 1750, 0.38, 0.42, 0.20, 5, 35);
-
           playBirdNote(2100, 3100, 0.30, 0.90, 0.24, 7, 55);
-
           playBirdNote(2950, 2250, 0.42, 1.28, 0.18, 6, 45);
-
           playBirdNote(1850, 2750, 0.28, 1.85, 0.21, 8, 50);
-
           playBirdNote(2600, 1620, 0.45, 2.20, 0.19, 4, 30);
-
-        } else if (p === &#39;bemtevi&#39;) {
-
+        } else if (p === 'bemtevi') {
           // Iconic 3-syllable call
-
           playBirdNote(1800, 2400, 0.11, 0.05, 0.26, 0, 0);
-
           playBirdNote(2800, 2100, 0.14, 0.22, 0.24, 0, 0);
-
           playBirdNote(3400, 4900, 0.30, 0.42, 0.28, 12, 80);
-
           playBirdNote(1900, 2500, 0.11, 1.35, 0.25, 0, 0);
-
           playBirdNote(2750, 2050, 0.14, 1.52, 0.22, 0, 0);
-
           playBirdNote(3250, 4700, 0.32, 1.72, 0.27, 14, 90);
-
         } else {
-
           // Rapid high-pitched trill
-
-          for (let i = 0; i &lt; 14; i++) {
-
+          for (let i = 0; i < 14; i++) {
             const f1 = 4200 + Math.sin(i * 0.7) * 1400;
-
             const f2 = f1 + (i % 2 === 0 ? 1100 : -950);
-
             playBirdNote(f1, f2, 0.075, i * 0.105, 0.18, 28, 180);
-
           }
-
         }
-
       }
-
-
 
       function startDemo() {
-
         ensureAudioContext();
-
         stopAllSources();
-
-        audioBar.classList.remove(&#39;visible&#39;);
-
+        audioBar.classList.remove('visible');
         analyser.connect(audioCtx.destination);
-
-        demoBtn.classList.add(&#39;active&#39;);
-
-        demoLabel.textContent = &#39;Parar&#39;;
-
-        state.sessionTime = 0;
-
-        state.nodes = [];
-
+        demoBtn.classList.add('active');
+        demoLabel.textContent = 'Parar';
+        resetSessionTimeline();
         const info = PRESETS[state.demoPreset];
-
         speciesNameEl.textContent = info.name;
-
         speciesSciEl.textContent = info.sci;
-
         state.ampHistory = [];
-
-          setMode(&#39;demo&#39;, &#39;SÍNTESE DEMO&#39;);
-
+        setMode('demo', 'SÍNTESE DEMO');
         scheduleDemoPhrase();
-
         demoTimer = setInterval(scheduleDemoPhrase, 2950);
-
       }
 
-
-
-      demoBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
-        if (state.mode === &#39;demo&#39;) {
-
+      demoBtn.addEventListener('click', () => {
+        if (state.mode === 'demo') {
           stopAllSources();
-
-          setMode(&#39;idle_preview&#39;, &#39;PRÉVIA GENERATIVA&#39;);
-
+          setMode('idle_preview', 'PRÉVIA GENERATIVA');
         } else {
-
           startDemo();
-
         }
-
       });
-
-
 
       // Preset switcher inside drawer
-
-      document.querySelectorAll(&#39;[data-preset]&#39;).forEach((btn) =&gt; {
-
-        btn.addEventListener(&#39;click&#39;, () =&gt; {
-
-          document.querySelectorAll(&#39;[data-preset]&#39;).forEach((b) =&gt; b.classList.remove(&#39;on&#39;));
-
-          btn.classList.add(&#39;on&#39;);
-
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
           state.demoPreset = btn.dataset.preset;
-
           const info = PRESETS[state.demoPreset];
-
-          if (state.mode === &#39;demo&#39;) {
-
+          if (state.mode === 'demo') {
             speciesNameEl.textContent = info.name;
-
             speciesSciEl.textContent = info.sci;
-
-            state.nodes = [];
-
+            resetSessionTimeline();
+            if (demoTimer) clearInterval(demoTimer);
             scheduleDemoPhrase();
-
+            demoTimer = setInterval(scheduleDemoPhrase, 2950);
           } else {
-
             startDemo();
-
           }
-
         });
-
       });
-
-
 
       // --- Load Audio File / Take ---
-
       function updatePlayPauseIcon(isPlaying) {
-
         playPauseIcon.innerHTML = isPlaying
-
-          ? &#39;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;rect x=&quot;6&quot; y=&quot;4&quot; width=&quot;4&quot; height=&quot;16&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;4&quot; width=&quot;4&quot; height=&quot;16&quot;/&gt;&lt;/svg&gt;&#39;
-
-          : &#39;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;polygon points=&quot;6 4 20 12 6 20 6 4&quot;/&gt;&lt;/svg&gt;&#39;;
-
+          ? '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+          : '<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
       }
-
-
 
       function loadAudioUrl(url, title, subtitle) {
-
         ensureAudioContext();
-
         stopAllSources();
 
-
-
         if (!fileAudioEl) {
-
           fileAudioEl = new Audio();
-
-          fileAudioEl.crossOrigin = &#39;anonymous&#39;;
-
+          fileAudioEl.crossOrigin = 'anonymous';
           fileAudioEl.loop = true;
-
-          fileAudioEl.addEventListener(&#39;timeupdate&#39;, () =&gt; {
-
-            if (fileAudioEl.duration &amp;&amp; !isNaN(fileAudioEl.duration)) {
-
+          fileAudioEl.addEventListener('timeupdate', () => {
+            if (fileAudioEl.duration && !isNaN(fileAudioEl.duration)) {
               seekSlider.value = (fileAudioEl.currentTime / fileAudioEl.duration) * 100;
-
               const mins = Math.floor(fileAudioEl.currentTime / 60);
-
-              const secs = Math.floor(fileAudioEl.currentTime % 60).toString().padStart(2, &#39;0&#39;);
-
+              const secs = Math.floor(fileAudioEl.currentTime % 60).toString().padStart(2, '0');
               fileTimeVal.textContent = `${mins}:${secs}`;
-
             }
-
           });
-
+          fileAudioEl.addEventListener('error', () => {
+            updatePlayPauseIcon(false);
+            if (fileAudioEl.src && fileAudioEl.src.startsWith('http')) {
+              showToast('Áudio remoto bloqueado por CORS. Baixe no Xeno-canto e use "Subir Áudio".');
+            } else {
+              showToast('Não foi possível decodificar este arquivo de áudio.');
+            }
+          });
           fileSource = audioCtx.createMediaElementSource(fileAudioEl);
-
           fileSource.connect(highPass);
-
         }
-
-
 
         fileAudioEl.src = url;
-
         analyser.connect(audioCtx.destination);
-
-        audioBar.classList.add(&#39;visible&#39;);
-
+        audioBar.classList.add('visible');
         speciesNameEl.textContent = title;
-
-        speciesSciEl.textContent = subtitle || &#39;Arquivo local carregado&#39;;
-
-        state.sessionTime = 0;
-
-        state.nodes = [];
-
+        speciesSciEl.textContent = subtitle || 'Arquivo local carregado';
+        resetSessionTimeline();
         state.ampHistory = [];
+        setMode('file', 'REPRODUZINDO ÁUDIO');
 
-          setMode(&#39;file&#39;, &#39;REPRODUZINDO ÁUDIO&#39;);
-
-
-
-        fileAudioEl.play().then(() =&gt; {
-
+        fileAudioEl.play().then(() => {
           updatePlayPauseIcon(true);
-
-        }).catch(() =&gt; {
-
+        }).catch(() => {
           updatePlayPauseIcon(false);
-
-          showToast(&#39;Toque em Play para iniciar a reprodução.&#39;);
-
+          showToast('Toque em Play para iniciar a reprodução.');
         });
-
       }
 
-
-
-      playPauseBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
+      playPauseBtn.addEventListener('click', () => {
         if (!fileAudioEl) return;
-
         ensureAudioContext();
-
         if (fileAudioEl.paused) {
-
-          fileAudioEl.play().then(() =&gt; updatePlayPauseIcon(true)).catch(() =&gt; {});
-
+          try { analyser.connect(audioCtx.destination); } catch (_) {}
+          fileAudioEl.play().then(() => updatePlayPauseIcon(true)).catch(() => {});
         } else {
-
           fileAudioEl.pause();
-
           updatePlayPauseIcon(false);
-
         }
-
       });
 
-
-
-      seekSlider.addEventListener(&#39;input&#39;, () =&gt; {
-
+      seekSlider.addEventListener('input', () => {
         if (!fileAudioEl || !fileAudioEl.duration) return;
-
         fileAudioEl.currentTime = (seekSlider.value / 100) * fileAudioEl.duration;
-
       });
 
-
-
-      pickAudioBtn.addEventListener(&#39;click&#39;, () =&gt; audioFileInput.click());
-
-      audioFileInput.addEventListener(&#39;change&#39;, (e) =&gt; {
-
-        const file = e.target.files &amp;&amp; e.target.files[0];
-
+      pickAudioBtn.addEventListener('click', () => audioFileInput.click());
+      audioFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
         if (!file) return;
-
         const url = URL.createObjectURL(file);
-
-        const cleanName = file.name.replace(/\.[^/.]+$/, &#39;&#39;);
-
-        loadAudioUrl(url, cleanName, &#39;Áudio importado · arraste para girar 3D&#39;);
-
-        drawer.classList.remove(&#39;open&#39;);
-
-        e.target.value = &#39;&#39;;
-
+        const cleanName = file.name.replace(/\.[^/.]+$/, '');
+        loadAudioUrl(url, cleanName, 'Áudio importado · arraste para girar 3D');
+        drawer.classList.remove('open');
+        e.target.value = '';
       });
-
-
 
       // Corner Thumbnail (image or video)
-
-      pickThumbBtn.addEventListener(&#39;click&#39;, () =&gt; thumbFileInput.click());
-
-      thumbFileInput.addEventListener(&#39;change&#39;, (e) =&gt; {
-
-        const file = e.target.files &amp;&amp; e.target.files[0];
-
+      pickThumbBtn.addEventListener('click', () => thumbFileInput.click());
+      thumbFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
         if (!file) return;
-
         const url = URL.createObjectURL(file);
-
-        thumbBox.classList.add(&#39;has-media&#39;);
-
-        if (file.type.startsWith(&#39;video/&#39;)) {
-
-          thumbImg.style.display = &#39;none&#39;;
-
-          thumbVideo.style.display = &#39;block&#39;;
-
+        thumbBox.classList.add('has-media');
+        if (file.type.startsWith('video/')) {
+          thumbImg.style.display = 'none';
+          thumbVideo.style.display = 'block';
           thumbVideo.src = url;
-
-          thumbVideo.play().catch(() =&gt; {});
-
+          thumbVideo.play().catch(() => {});
         } else {
-
           thumbVideo.pause();
-
-          thumbVideo.style.display = &#39;none&#39;;
-
-          thumbImg.style.display = &#39;block&#39;;
-
+          thumbVideo.style.display = 'none';
+          thumbImg.style.display = 'block';
           thumbImg.src = url;
-
         }
-
-        showToast(&#39;Miniatura adicionada ao canto.&#39;);
-
-        e.target.value = &#39;&#39;;
-
+        showToast('Miniatura adicionada ao canto.');
+        e.target.value = '';
       });
-
-
 
       // Render Takes Library
-
       function renderTakes() {
-
         takeCount.textContent = String(state.takes.length);
-
         if (state.takes.length === 0) {
-
-          takeList.innerHTML = &#39;&lt;div class=&quot;empty-msg&quot;&gt;Nenhuma gravação nesta sessão ainda.&lt;br /&gt;Use o botão &lt;strong&gt;Gravar&lt;/strong&gt; no menu inferior para capturar um canto direto do microfone.&lt;/div&gt;&#39;;
-
+          takeList.innerHTML = '<div class="empty-msg">Nenhuma gravação nesta sessão ainda.<br />Use o botão <strong>Gravar</strong> no menu inferior para capturar um canto direto do microfone.</div>';
           return;
-
         }
+        takeList.innerHTML = state.takes.map((t) => `
+          <div class="take-item" data-id="${escapeHtml(t.id)}">
+            <div class="take-meta">
+              <div class="take-name">${escapeHtml(t.name)}</div>
+              <div class="take-sub">${escapeHtml(t.sub)}</div>
+            </div>
+            <div class="take-actions">
+              <button class="btn" data-action="play" data-id="${escapeHtml(t.id)}" style="padding:6px 9px;">Tocar</button>
+              <a class="btn" href="${escapeHtml(t.url)}" download="${escapeHtml(t.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'))}.${escapeHtml(t.ext || 'webm')}" style="padding:6px 9px; text-decoration:none;">Baixar</a>
+            </div>
+          </div>
+        `).join('');
 
-        takeList.innerHTML = state.takes.map((t) =&gt; `
-
-          &lt;div class=&quot;take-item&quot; data-id=&quot;${t.id}&quot;&gt;
-
-            &lt;div class=&quot;take-meta&quot;&gt;
-
-              &lt;div class=&quot;take-name&quot;&gt;${t.name}&lt;/div&gt;
-
-              &lt;div class=&quot;take-sub&quot;&gt;${t.sub}&lt;/div&gt;
-
-            &lt;/div&gt;
-
-            &lt;div class=&quot;take-actions&quot;&gt;
-
-              &lt;button class=&quot;btn&quot; data-action=&quot;play&quot; data-id=&quot;${t.id}&quot; style=&quot;padding:6px 9px;&quot;&gt;Tocar&lt;/button&gt;
-
-              &lt;a class=&quot;btn&quot; href=&quot;${t.url}&quot; download=&quot;${t.name.toLowerCase().replace(/[^a-z0-9]+/g, &#39;_&#39;)}.webm&quot; style=&quot;padding:6px 9px; text-decoration:none;&quot;&gt;Baixar&lt;/a&gt;
-
-            &lt;/div&gt;
-
-          &lt;/div&gt;
-
-        `).join(&#39;&#39;);
-
-
-
-        takeList.querySelectorAll(&#39;[data-action=&quot;play&quot;]&#39;).forEach((btn) =&gt; {
-
-          btn.addEventListener(&#39;click&#39;, () =&gt; {
-
-            const found = state.takes.find((x) =&gt; x.id === btn.dataset.id);
-
+        takeList.querySelectorAll('[data-action="play"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const found = state.takes.find((x) => x.id === btn.dataset.id);
             if (found) {
-
               loadAudioUrl(found.url, found.name, `Gravação de campo · ${found.sub}`);
-
-              drawer.classList.remove(&#39;open&#39;);
-
+              drawer.classList.remove('open');
             }
-
           });
-
         });
-
       }
 
-
-
-      // --- Controls &amp; Drawer ---
-
-      settingsBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
-        drawer.classList.toggle(&#39;open&#39;);
-
+      // --- Controls & Drawer ---
+      settingsBtn.addEventListener('click', () => {
+        drawer.classList.toggle('open');
       });
+      closeDrawerBtn.addEventListener('click', () => drawer.classList.remove('open'));
 
-      closeDrawerBtn.addEventListener(&#39;click&#39;, () =&gt; drawer.classList.remove(&#39;open&#39;));
-
-
-
-      document.querySelectorAll(&#39;.tab-btn&#39;).forEach((btn) =&gt; {
-
-        btn.addEventListener(&#39;click&#39;, () =&gt; {
-
-          document.querySelectorAll(&#39;.tab-btn&#39;).forEach((b) =&gt; b.classList.remove(&#39;active&#39;));
-
-          btn.classList.add(&#39;active&#39;);
-
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
           const tab = btn.dataset.tab;
-
-          document.querySelectorAll(&#39;.tab-panel&#39;).forEach((p) =&gt; {
-
-            p.style.display = p.id === `tab-${tab}` ? &#39;block&#39; : &#39;none&#39;;
-
+          document.querySelectorAll('.tab-panel').forEach((p) => {
+            p.style.display = p.id === `tab-${tab}` ? 'block' : 'none';
           });
-
         });
-
       });
 
-
-
-      hpSlider.addEventListener(&#39;input&#39;, () =&gt; {
-
+      hpSlider.addEventListener('input', () => {
         state.highPassHz = Number(hpSlider.value);
-
         hpVal.textContent = `${state.highPassHz} Hz`;
-
         if (highPass) highPass.frequency.value = state.highPassHz;
-
-        if (state.mode === &#39;mic&#39;) {
-
+        if (state.mode === 'mic') {
           speciesSciEl.textContent = `Corta-vento ativo em ${state.highPassHz} Hz`;
-
         }
-
       });
 
-
-
-      threshSlider.addEventListener(&#39;input&#39;, () =&gt; {
-
+      threshSlider.addEventListener('input', () => {
         state.autoThreshold = false;
-
-        autoThreshBtn.classList.remove(&#39;on&#39;);
-
+        autoThreshBtn.classList.remove('on');
         state.threshold = Number(threshSlider.value);
-
         threshVal.textContent = `${state.threshold.toFixed(2)} MAN`;
-
       });
 
-
-
-      autoThreshBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
+      autoThreshBtn.addEventListener('click', () => {
         state.autoThreshold = !state.autoThreshold;
-
-        autoThreshBtn.classList.toggle(&#39;on&#39;, state.autoThreshold);
-
+        autoThreshBtn.classList.toggle('on', state.autoThreshold);
         if (state.autoThreshold) {
-
           state.ampHistory = [];
-
           threshVal.textContent = `${state.threshold.toFixed(2)} AUTO`;
-
-          showToast(&#39;Sensibilidade automática ativada.&#39;);
-
+          showToast('Sensibilidade automática ativada.');
         } else {
-
           threshVal.textContent = `${state.threshold.toFixed(2)} MAN`;
-
-          showToast(&#39;Sensibilidade em modo manual.&#39;);
-
+          showToast('Sensibilidade em modo manual.');
         }
-
       });
 
-
-
-      lifeSlider.addEventListener(&#39;input&#39;, () =&gt; {
-
+      lifeSlider.addEventListener('input', () => {
         state.lifetimeSec = Number(lifeSlider.value);
-
         lifeVal.textContent = `${state.lifetimeSec.toFixed(1)} s`;
-
       });
 
-
-
-      spreadSlider.addEventListener(&#39;input&#39;, () =&gt; {
-
+      spreadSlider.addEventListener('input', () => {
         state.spread = Number(spreadSlider.value);
-
         spreadVal.textContent = `${state.spread.toFixed(1)}×`;
-
       });
 
-
-
-      toggleLabels.addEventListener(&#39;click&#39;, () =&gt; {
-
+      toggleLabels.addEventListener('click', () => {
         state.showLabels = !state.showLabels;
-
-        toggleLabels.classList.toggle(&#39;on&#39;, state.showLabels);
-
+        toggleLabels.classList.toggle('on', state.showLabels);
       });
-
-      toggleLines.addEventListener(&#39;click&#39;, () =&gt; {
-
+      toggleLines.addEventListener('click', () => {
         state.showLines = !state.showLines;
-
-        toggleLines.classList.toggle(&#39;on&#39;, state.showLines);
-
+        toggleLines.classList.toggle('on', state.showLines);
       });
-
-      toggleRotate.addEventListener(&#39;click&#39;, () =&gt; {
-
+      toggleRotate.addEventListener('click', () => {
         state.autoRotate = !state.autoRotate;
-
-        toggleRotate.classList.toggle(&#39;on&#39;, state.autoRotate);
-
+        toggleRotate.classList.toggle('on', state.autoRotate);
+      });
+      toggleClear.addEventListener('click', () => {
+        resetSessionTimeline();
+        showToast('Escultura 3D reiniciada.');
       });
 
-      toggleClear.addEventListener(&#39;click&#39;, () =&gt; {
-
-        state.nodes = [];
-
-        state.sessionTime = 0;
-
-        showToast(&#39;Escultura 3D reiniciada.&#39;);
-
-      });
-
-
-
-      resetCamBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
+      resetCamBtn.addEventListener('click', () => {
         state.yaw = 0.55;
-
         state.pitch = 0.28;
-
         state.distance = 560;
-
       });
-
-
 
       // Rename modal
-
-      speciesMetaBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
+      speciesMetaBtn.addEventListener('click', () => {
         inputSpeciesName.value = speciesNameEl.textContent;
-
         inputSpeciesSci.value = speciesSciEl.textContent;
-
-        renameModal.classList.add(&#39;open&#39;);
-
+        renameModal.classList.add('open');
       });
-
-      cancelRenameBtn.addEventListener(&#39;click&#39;, () =&gt; renameModal.classList.remove(&#39;open&#39;));
-
-      saveRenameBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
+      cancelRenameBtn.addEventListener('click', () => renameModal.classList.remove('open'));
+      saveRenameBtn.addEventListener('click', () => {
         const n = inputSpeciesName.value.trim();
-
         const s = inputSpeciesSci.value.trim();
-
         if (n) speciesNameEl.textContent = n;
-
         if (s) speciesSciEl.textContent = s;
-
-        renameModal.classList.remove(&#39;open&#39;);
-
+        renameModal.classList.remove('open');
       });
 
-
-
-      // --- 3D Touch &amp; Mouse Orbit Camera ---
-
-      canvas.addEventListener(&#39;pointerdown&#39;, (e) =&gt; {
-
+      // --- 3D Touch & Mouse Orbit Camera ---
+      canvas.addEventListener('pointerdown', (e) => {
         state.isDragging = true;
-
         state.lastPointerX = e.clientX;
-
         state.lastPointerY = e.clientY;
-
-        drawer.classList.remove(&#39;open&#39;);
-
+        drawer.classList.remove('open');
       });
-
-      window.addEventListener(&#39;pointermove&#39;, (e) =&gt; {
-
+      window.addEventListener('pointermove', (e) => {
         if (!state.isDragging) return;
-
         const dx = e.clientX - state.lastPointerX;
-
         const dy = e.clientY - state.lastPointerY;
-
         state.lastPointerX = e.clientX;
-
         state.lastPointerY = e.clientY;
-
         state.yaw -= dx * 0.007;
-
         state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch + dy * 0.006));
-
       });
-
-      window.addEventListener(&#39;pointerup&#39;, () =&gt; {
-
+      window.addEventListener('pointerup', () => {
         state.isDragging = false;
-
       });
 
-
-
-      canvas.addEventListener(&#39;wheel&#39;, (e) =&gt; {
-
+      canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
-
         state.distance = Math.max(240, Math.min(1050, state.distance + e.deltaY * 0.45));
-
       }, { passive: false });
 
-
-
       // Touch pinch zoom
-
-      canvas.addEventListener(&#39;touchmove&#39;, (e) =&gt; {
-
+      canvas.addEventListener('touchmove', (e) => {
         if (e.touches.length === 2) {
-
           const dx = e.touches[0].clientX - e.touches[1].clientX;
-
           const dy = e.touches[0].clientY - e.touches[1].clientY;
-
           const d = Math.hypot(dx, dy);
-
           if (state.pinchDist !== null) {
-
             state.distance = Math.max(240, Math.min(1050, state.distance - (d - state.pinchDist) * 1.4));
-
           }
-
           state.pinchDist = d;
-
         }
-
       }, { passive: true });
-
-      canvas.addEventListener(&#39;touchend&#39;, () =&gt; {
-
+      canvas.addEventListener('touchend', () => {
         state.pinchDist = null;
-
       });
 
-
-
-      // --- Audio Analysis -&gt; 3D Point Emission ---
-
+      // --- Audio Analysis -> 3D Point Emission ---
       function emitNode(amp, domFreq) {
-
         const col = freqToColor(domFreq);
-
         const t = state.sessionTime;
-
         const spread = state.spread;
 
-
-
         // Oscillatory spatial distribution mirroring spectrogram features (inspired by Lucio Arese)
-
         const angle = t * 1.45 + col.t * Math.PI * 2.2;
-
         const radial = (55 + amp * 190 + Math.sin(t * 2.1) * 28) * spread;
-
         const x = Math.cos(angle) * radial + Math.sin(t * 3.7) * 22 * spread;
-
         const y = (col.t - 0.5) * 230 * spread + Math.cos(t * 4.3) * 18 * amp * spread;
-
         const z = Math.sin(angle) * radial + Math.cos(t * 2.9) * 28 * spread;
 
-
-
         state.nodes.push({
-
           x,
-
           y,
-
           z,
-
           amp,
-
           freq: domFreq,
-
           color: col.css,
-
           hue: col.hue,
-
           emissionTime: t,
-
           lifetime: 0,
-
         });
 
-
-
-        if (state.nodes.length &gt; state.maxNodes) {
-
+        if (state.nodes.length > state.maxNodes) {
           state.nodes.shift();
-
         }
-
       }
-
-
 
       function sampleAudioOrPreview(dt) {
-
         let amp = 0;
-
         let domFreq = 0;
 
-
-
-        if (analyser &amp;&amp; (state.mode === &#39;mic&#39; || state.mode === &#39;demo&#39; || (state.mode === &#39;file&#39; &amp;&amp; fileAudioEl &amp;&amp; !fileAudioEl.paused))) {
-
+        if (analyser && (state.mode === 'mic' || state.mode === 'demo' || (state.mode === 'file' && fileAudioEl && !fileAudioEl.paused))) {
           analyser.getByteFrequencyData(freqData);
-
           analyser.getByteTimeDomainData(timeData);
 
-
-
           // RMS Amplitude (0 to 1)
-
           let sumSq = 0;
-
-          for (let i = 0; i &lt; timeData.length; i++) {
-
+          for (let i = 0; i < timeData.length; i++) {
             const v = (timeData[i] - 128) / 128;
-
             sumSq += v * v;
-
           }
-
           amp = Math.min(1, Math.sqrt(sumSq / timeData.length) * 3.2);
 
-
-
           // Dominant frequency bin above high-pass cutoff
-
           const nyquist = audioCtx.sampleRate / 2;
-
           const binHz = nyquist / freqData.length;
-
           const minBin = Math.max(1, Math.floor(state.highPassHz / binHz));
-
           const maxBin = Math.min(freqData.length - 1, Math.floor(11000 / binHz));
-
           let maxVal = 0;
-
           let maxIdx = minBin;
-
-          for (let i = minBin; i &lt;= maxBin; i++) {
-
-            if (freqData[i] &gt; maxVal) {
-
+          for (let i = minBin; i <= maxBin; i++) {
+            if (freqData[i] > maxVal) {
               maxVal = freqData[i];
-
               maxIdx = i;
-
             }
-
           }
-
           domFreq = maxIdx * binHz;
-
-        } else if (state.mode === &#39;idle_preview&#39;) {
-
+        } else if (state.mode === 'idle_preview') {
           // Gentle generative bird-like ambient sculpture so launch state is immediately alive
-
           const t = state.sessionTime;
-
           const phrase = Math.sin(t * 1.15) * 0.5 + 0.5;
-
           const chirp = Math.sin(t * 6.8 + Math.sin(t * 1.9) * 2.4) * 0.5 + 0.5;
-
-          amp = (phrase &gt; 0.25 ? 0.14 + chirp * 0.34 * phrase : 0.03);
-
+          amp = (phrase > 0.25 ? 0.14 + chirp * 0.34 * phrase : 0.03);
           domFreq = 1600 + Math.sin(t * 2.3) * 1200 + chirp * 3800;
-
         }
-
-
 
         state.currentAmp = amp;
-
         state.currentFreq = domFreq;
 
-
-
-        // Adaptive noise-floor &amp; sensitivity threshold calibration
-
-        if (state.mode !== &#39;idle_preview&#39; &amp;&amp; (amp &gt; 0.001 || state.ampHistory.length &lt; 30)) {
-
+        // Adaptive noise-floor & sensitivity threshold calibration
+        if (state.mode !== 'idle_preview' && (amp > 0.001 || state.ampHistory.length < 30)) {
           state.ampHistory.push(amp);
-
-          if (state.ampHistory.length &gt; 150) {
-
+          if (state.ampHistory.length > 150) {
             state.ampHistory.shift();
-
           }
-
-          if (state.sessionTime - state.lastAutoUpdate &gt;= 0.25 &amp;&amp; state.ampHistory.length &gt;= 16) {
-
+          if (state.sessionTime - state.lastAutoUpdate >= 0.25 && state.ampHistory.length >= 16) {
             state.lastAutoUpdate = state.sessionTime;
-
-            const sorted = [...state.ampHistory].sort((a, b) =&gt; a - b);
-
+            const sorted = [...state.ampHistory].sort((a, b) => a - b);
             const p25 = sorted[Math.floor(sorted.length * 0.25)];
-
             const p95 = sorted[Math.floor(sorted.length * 0.95)];
-
             state.noiseFloor = p25;
-
             noiseFloorLabel.textContent = `Ruído base: ${p25.toFixed(3)} · Pico: ${p95.toFixed(3)}`;
 
-
-
             if (state.autoThreshold) {
-
               const dynamicSpan = Math.max(0.02, p95 - p25);
-
               const target = Math.max(0.03, Math.min(0.35, p25 * 1.65 + dynamicSpan * 0.14));
-
               state.threshold = state.threshold * 0.72 + target * 0.28;
-
               threshSlider.value = state.threshold.toFixed(2);
-
               threshVal.textContent = `${state.threshold.toFixed(2)} AUTO`;
-
             }
-
           }
-
-        } else if (state.mode === &#39;idle_preview&#39;) {
-
-          noiseFloorLabel.textContent = &#39;Ruído base: ativo em Mic, Demo ou Áudio&#39;;
-
+        } else if (state.mode === 'idle_preview') {
+          noiseFloorLabel.textContent = 'Ruído base: ativo em Mic, Demo ou Áudio';
         }
-
-
 
         // Emit point at ~22–30 Hz when above threshold for clean readable clusters
-
-        if (amp &gt;= state.threshold &amp;&amp; state.sessionTime - state.lastEmissionTime &gt;= 0.042) {
-
+        if (amp >= state.threshold && state.sessionTime - state.lastEmissionTime >= 0.042) {
           emitNode(amp, domFreq);
-
           state.lastEmissionTime = state.sessionTime;
-
         }
 
-
-
-        // Age &amp; prune nodes
-
+        // Age & prune nodes
         const maxLife = state.lifetimeSec;
-
-        for (let i = state.nodes.length - 1; i &gt;= 0; i--) {
-
+        for (let i = state.nodes.length - 1; i >= 0; i--) {
           state.nodes[i].lifetime += dt;
-
-          if (state.nodes[i].lifetime &gt; maxLife) {
-
+          if (state.nodes[i].lifetime > maxLife) {
             state.nodes.splice(i, 1);
-
           }
-
         }
-
       }
 
-
-
-      // 3D -&gt; 2D perspective projection
-
+      // 3D -> 2D perspective projection
       function project(x, y, z) {
-
         const cosY = Math.cos(state.yaw);
-
         const sinY = Math.sin(state.yaw);
-
         const cosP = Math.cos(state.pitch);
-
         const sinP = Math.sin(state.pitch);
 
-
-
         // Rotate Y
-
         const x1 = x * cosY - z * sinY;
-
         const z1 = x * sinY + z * cosY;
-
         // Rotate X (pitch)
-
         const y2 = y * cosP - z1 * sinP;
-
         const z2 = y * sinP + z1 * cosP;
 
-
-
         const fov = 560;
-
         const camZ = state.distance + z2;
-
-        if (camZ &lt; 40) return null;
-
+        if (camZ < 40) return null;
         const scale = fov / camZ;
-
         return {
-
           sx: viewW * 0.5 + x1 * scale,
-
           sy: viewH * 0.5 - y2 * scale,
-
           scale,
-
           depth: camZ,
-
         };
-
       }
 
-
-
       // --- Render Loop ---
-
       let lastFrame = performance.now();
-
       function frame(now) {
-
         const dt = Math.min(0.05, (now - lastFrame) / 1000);
-
         lastFrame = now;
-
         state.sessionTime += dt;
 
-
-
-        if (state.autoRotate &amp;&amp; !state.isDragging) {
-
+        if (state.autoRotate && !state.isDragging) {
           state.yaw += dt * 0.16;
-
         }
-
-
 
         sampleAudioOrPreview(dt);
 
-
-
         // Clear with subtle fade for crisp dark background
-
-        ctx.fillStyle = &#39;#030406&#39;;
-
+        ctx.fillStyle = '#030406';
         ctx.fillRect(0, 0, viewW, viewH);
-
-
 
         // Subtle radial ambient vignette
-
         const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.55);
-
-        grad.addColorStop(0, &#39;rgba(20, 32, 48, 0.22)&#39;);
-
-        grad.addColorStop(1, &#39;rgba(3, 4, 6, 0)&#39;);
-
+        grad.addColorStop(0, 'rgba(20, 32, 48, 0.22)');
+        grad.addColorStop(1, 'rgba(3, 4, 6, 0)');
         ctx.fillStyle = grad;
-
         ctx.fillRect(0, 0, viewW, viewH);
 
-
-
         // Project all nodes
-
         const projected = [];
-
-        for (let i = 0; i &lt; state.nodes.length; i++) {
-
+        for (let i = 0; i < state.nodes.length; i++) {
           const n = state.nodes[i];
-
           const p = project(n.x, n.y, n.z);
-
           if (p) {
-
             const alpha = Math.max(0, 1 - n.lifetime / state.lifetimeSec);
-
             projected.push({ n, p, alpha, idx: i });
-
           }
-
         }
-
-
 
         // Draw delicate connecting mesh lines (sequential + nearby)
-
-        if (state.showLines &amp;&amp; projected.length &gt; 1) {
-
+        if (state.showLines && projected.length > 1) {
           ctx.lineWidth = 0.85;
-
-          for (let i = 1; i &lt; projected.length; i++) {
-
+          for (let i = 1; i < projected.length; i++) {
             const a = projected[i - 1];
-
             const b = projected[i];
-
             const lineAlpha = Math.min(a.alpha, b.alpha) * 0.42;
-
-            if (lineAlpha &lt; 0.02) continue;
-
+            if (lineAlpha < 0.02) continue;
             ctx.strokeStyle = `hsla(${b.n.hue.toFixed(0)}, 85%, 65%, ${lineAlpha.toFixed(3)})`;
-
             ctx.beginPath();
-
             ctx.moveTo(a.p.sx, a.p.sy);
-
             ctx.lineTo(b.p.sx, b.p.sy);
-
             ctx.stroke();
 
-
-
             // Cross-link to earlier harmonic node for sculptural network feel
-
-            if (i &gt;= 6) {
-
+            if (i >= 6) {
               const c = projected[i - 6];
-
               const dx = b.n.x - c.n.x;
-
               const dy = b.n.y - c.n.y;
-
               const dz = b.n.z - c.n.z;
-
-              if (dx * dx + dy * dy + dz * dz &lt; 16500) {
-
+              if (dx * dx + dy * dy + dz * dz < 16500) {
                 ctx.strokeStyle = `hsla(${b.n.hue.toFixed(0)}, 80%, 60%, ${(lineAlpha * 0.45).toFixed(3)})`;
-
                 ctx.beginPath();
-
                 ctx.moveTo(b.p.sx, b.p.sy);
-
                 ctx.lineTo(c.p.sx, c.p.sy);
-
                 ctx.stroke();
-
               }
-
             }
-
           }
-
         }
-
-
 
         // Depth sort back-to-front
-
-        projected.sort((a, b) =&gt; b.p.depth - a.p.depth);
-
-
+        projected.sort((a, b) => b.p.depth - a.p.depth);
 
         // Draw glowing square nodes + per-point telemetry labels
-
-        ctx.textAlign = &#39;center&#39;;
-
-        ctx.textBaseline = &#39;middle&#39;;
-
-
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
 
         const total = projected.length;
-
-        for (let i = 0; i &lt; total; i++) {
-
+        for (let i = 0; i < total; i++) {
           const { n, p, alpha, idx } = projected[i];
-
-          const isRecent = idx &gt;= state.nodes.length - 14;
-
+          const isRecent = idx >= state.nodes.length - 14;
           const size = Math.max(2.2, (3.2 + n.amp * 7.5) * p.scale * 0.72);
 
-
-
           // Glow halo
-
           ctx.fillStyle = `hsla(${n.hue.toFixed(0)}, 95%, 62%, ${(alpha * 0.24).toFixed(3)})`;
-
           ctx.fillRect(p.sx - size * 1.4, p.sy - size * 1.4, size * 2.8, size * 2.8);
 
-
-
-          // Crisp square border + white core (matching Lucio Arese&#39;s node anatomy)
-
+          // Crisp square border + white core (matching Lucio Arese's node anatomy)
           ctx.strokeStyle = `hsla(${n.hue.toFixed(0)}, 95%, 68%, ${(alpha * 0.92).toFixed(3)})`;
-
           ctx.lineWidth = isRecent ? 1.4 : 0.9;
-
           ctx.strokeRect(p.sx - size * 0.75, p.sy - size * 0.75, size * 1.5, size * 1.5);
 
-
-
           ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.96).toFixed(3)})`;
-
           const core = Math.max(1.5, size * 0.42);
-
           ctx.fillRect(p.sx - core * 0.5, p.sy - core * 0.5, core, core);
 
-
-
           // Per-point data labels on the newest / strongest nodes for legibility
-
-          if (state.showLabels &amp;&amp; (isRecent || idx % 9 === 0) &amp;&amp; alpha &gt; 0.28) {
-
+          if (state.showLabels && (isRecent || idx % 9 === 0) && alpha > 0.28) {
             const fontSize = Math.max(8, Math.min(11, Math.round(9.5 * p.scale * 0.85)));
-
-            ctx.font = `${fontSize}px ${getComputedStyle(document.documentElement).getPropertyValue(&#39;--mono&#39;)}`;
-
+            ctx.font = `${fontSize}px ${MONO_FONT}`;
             ctx.fillStyle = `rgba(242, 246, 255, ${(alpha * 0.9).toFixed(3)})`;
 
-
-
             // Above: Amplitude (0 to 1)
-
-            ctx.textAlign = &#39;center&#39;;
-
+            ctx.textAlign = 'center';
             ctx.fillText(n.amp.toFixed(4), p.sx, p.sy - size - 7);
 
-
-
             // Below: Emission time
-
             ctx.fillStyle = `rgba(210, 220, 235, ${(alpha * 0.68).toFixed(3)})`;
-
             ctx.fillText(n.emissionTime.toFixed(2), p.sx, p.sy + size + 8);
 
-
-
             // Left: Lifetime
-
             if (isRecent) {
-
-              ctx.textAlign = &#39;right&#39;;
-
+              ctx.textAlign = 'right';
               ctx.fillText(n.lifetime.toFixed(2), p.sx - size - 5, p.sy);
-
             }
-
           }
-
         }
-
-
 
         // Update HUD readouts
-
         ampVal.textContent = state.currentAmp.toFixed(4);
-
         timeVal.textContent = `${state.sessionTime.toFixed(2)}s`;
-
-        if (state.currentAmp &gt;= state.threshold &amp;&amp; state.currentFreq &gt; 0) {
-
+        if (state.currentAmp >= state.threshold && state.currentFreq > 0) {
           freqVal.textContent = `${Math.round(state.currentFreq)} Hz`;
-
           const col = freqToColor(state.currentFreq);
-
           freqPointer.style.top = `${((1 - col.t) * 100).toFixed(1)}%`;
-
         } else {
-
-          freqVal.textContent = &#39;— Hz&#39;;
-
+          freqVal.textContent = '— Hz';
         }
-
-
 
         requestAnimationFrame(frame);
-
       }
-
-
 
       // --- Verified Mini Bird Species Database (MG / Brazil) ---
-
       const SPECIES_DB = [
-
         {
-
-          id: &#39;sabia&#39;,
-
-          name: &#39;Sabiá-laranjeira&#39;,
-
-          sci: &#39;Turdus rufiventris&#39;,
-
+          id: 'sabia',
+          name: 'Sabiá-laranjeira',
+          sci: 'Turdus rufiventris',
           minHz: 1000,
-
           maxHz: 4000,
-
-          bandLabel: &#39;1.0–4.0 kHz&#39;,
-
-          pattern: &#39;Canto flautado, melódico e repetitivo em frases pausadas.&#39;,
-
-          source: &#39;UFSM bioacústica&#39;,
-
+          bandLabel: '1.0–4.0 kHz',
+          pattern: 'Canto flautado, melódico e repetitivo em frases pausadas.',
+          source: 'UFSM bioacústica',
           hpRec: 400,
-
-          preset: &#39;sabia&#39;,
-
-          xcQuery: &#39;Turdus rufiventris&#39;,
-
+          preset: 'sabia',
+          xcQuery: 'Turdus rufiventris',
         },
-
         {
-
-          id: &#39;bemtevi&#39;,
-
-          name: &#39;Bem-te-vi&#39;,
-
-          sci: &#39;Pitangus sulphuratus&#39;,
-
+          id: 'bemtevi',
+          name: 'Bem-te-vi',
+          sci: 'Pitangus sulphuratus',
           minHz: 2000,
-
           maxHz: 8000,
-
-          bandLabel: &#39;2.0–8.0 kHz&#39;,
-
-          pattern: &#39;Chamado trissilábico forte (~0.5–2 s), também emite alertas agudos.&#39;,
-
-          source: &#39;UFSC / literatura acústica&#39;,
-
+          bandLabel: '2.0–8.0 kHz',
+          pattern: 'Chamado trissilábico forte (~0.5–2 s), também emite alertas agudos.',
+          source: 'UFSC / literatura acústica',
           hpRec: 350,
-
-          preset: &#39;bemtevi&#39;,
-
-          xcQuery: &#39;Pitangus sulphuratus&#39;,
-
+          preset: 'bemtevi',
+          xcQuery: 'Pitangus sulphuratus',
         },
-
         {
-
-          id: &#39;ticotico&#39;,
-
-          name: &#39;Tico-tico&#39;,
-
-          sci: &#39;Zonotrichia capensis&#39;,
-
+          id: 'ticotico',
+          name: 'Tico-tico',
+          sci: 'Zonotrichia capensis',
           minHz: 2400,
-
           maxHz: 6000,
-
-          bandLabel: &#39;2.4–6.0 kHz*&#39;,
-
-          pattern: &#39;Notas claras em torno de 4 kHz encerradas por trinado rápido (*mínimo verificado 2.4–4.9 kHz).&#39;,
-
-          source: &#39;Wikipedia / Molecular Psychology&#39;,
-
+          bandLabel: '2.4–6.0 kHz*',
+          pattern: 'Notas claras em torno de 4 kHz encerradas por trinado rápido (*mínimo verificado 2.4–4.9 kHz).',
+          source: 'Wikipedia / Molecular Psychology',
           hpRec: 450,
-
-          preset: &#39;trinado&#39;,
-
-          xcQuery: &#39;Zonotrichia capensis&#39;,
-
+          preset: 'trinado',
+          xcQuery: 'Zonotrichia capensis',
         },
-
         {
-
-          id: &#39;sabiabarranco&#39;,
-
-          name: &#39;Sabiá-barranco&#39;,
-
-          sci: &#39;Turdus leucomelas&#39;,
-
+          id: 'sabiabarranco',
+          name: 'Sabiá-barranco',
+          sci: 'Turdus leucomelas',
           minHz: 4230,
-
           maxHz: 7270,
-
-          bandLabel: &#39;4.2–7.3 kHz&#39;,
-
-          pattern: &#39;Chamado de alerta agudo medido com ~3.0 kHz de largura de banda.&#39;,
-
-          source: &#39;SciELO bioacústica&#39;,
-
+          bandLabel: '4.2–7.3 kHz',
+          pattern: 'Chamado de alerta agudo medido com ~3.0 kHz de largura de banda.',
+          source: 'SciELO bioacústica',
           hpRec: 500,
-
-          preset: &#39;sabia&#39;,
-
-          xcQuery: &#39;Turdus leucomelas&#39;,
-
+          preset: 'sabia',
+          xcQuery: 'Turdus leucomelas',
         },
-
         {
-
-          id: &#39;coleirinho&#39;,
-
-          name: &#39;Coleirinho&#39;,
-
-          sci: &#39;Sporophila caerulescens&#39;,
-
+          id: 'coleirinho',
+          name: 'Coleirinho',
+          sci: 'Sporophila caerulescens',
           minHz: 5800,
-
           maxHz: 9000,
-
-          bandLabel: &#39;~7.4 kHz (central)&#39;,
-
-          pattern: &#39;Canto metálico e agudo de alta frequência, menos mascarado por ruído urbano.&#39;,
-
-          source: &#39;UnB bioacústica&#39;,
-
+          bandLabel: '~7.4 kHz (central)',
+          pattern: 'Canto metálico e agudo de alta frequência, menos mascarado por ruído urbano.',
+          source: 'UnB bioacústica',
           hpRec: 600,
-
-          preset: &#39;trinado&#39;,
-
-          xcQuery: &#39;Sporophila caerulescens&#39;,
-
+          preset: 'trinado',
+          xcQuery: 'Sporophila caerulescens',
         },
-
         {
-
-          id: &#39;canario&#39;,
-
-          name: &#39;Canário-da-terra&#39;,
-
-          sci: &#39;Sicalis flaveola&#39;,
-
+          id: 'canario',
+          name: 'Canário-da-terra',
+          sci: 'Sicalis flaveola',
           minHz: 2200,
-
           maxHz: 8200,
-
-          bandLabel: &#39;largura ~6.0 kHz&#39;,
-
-          pattern: &#39;Frases curtas (~2.1 s) com ~3.9 sílabas/s, assobios descendentes e vibrato.&#39;,
-
-          source: &#39;CONICET bioacústica&#39;,
-
+          bandLabel: 'largura ~6.0 kHz',
+          pattern: 'Frases curtas (~2.1 s) com ~3.9 sílabas/s, assobios descendentes e vibrato.',
+          source: 'CONICET bioacústica',
           hpRec: 400,
-
-          preset: &#39;trinado&#39;,
-
-          xcQuery: &#39;Sicalis flaveola&#39;,
-
+          preset: 'trinado',
+          xcQuery: 'Sicalis flaveola',
         },
-
         {
-
-          id: &#39;joaodebarro&#39;,
-
-          name: &#39;João-de-barro&#39;,
-
-          sci: &#39;Furnarius rufus&#39;,
-
+          id: 'joaodebarro',
+          name: 'João-de-barro',
+          sci: 'Furnarius rufus',
           minHz: 1500,
-
           maxHz: 11500,
-
-          bandLabel: &#39;dueto ~8 s (agudos)&#39;,
-
-          pattern: &#39;Duetos polifônicos sincronizados; fêmea canta mais agudo e pausado que o macho.&#39;,
-
-          source: &#39;Avian Research / Etologia Brasil&#39;,
-
+          bandLabel: 'dueto ~8 s (agudos)',
+          pattern: 'Duetos polifônicos sincronizados; fêmea canta mais agudo e pausado que o macho.',
+          source: 'Avian Research / Etologia Brasil',
           hpRec: 350,
-
           preset: null,
-
-          xcQuery: &#39;Furnarius rufus&#39;,
-
+          xcQuery: 'Furnarius rufus',
         },
-
         {
-
-          id: &#39;corruira&#39;,
-
-          name: &#39;Corruíra&#39;,
-
-          sci: &#39;Troglodytes aedon / musculus&#39;,
-
+          id: 'corruira',
+          name: 'Corruíra',
+          sci: 'Troglodytes aedon / musculus',
           minHz: 1580,
-
           maxHz: 7800,
-
-          bandLabel: &#39;mín. ~1.6 kHz+&#39;,
-
-          pattern: &#39;Canto complexo, vibrante e rápido com ampla variação de altura.&#39;,
-
-          source: &#39;Royal Society bioacústica&#39;,
-
+          bandLabel: 'mín. ~1.6 kHz+',
+          pattern: 'Canto complexo, vibrante e rápido com ampla variação de altura.',
+          source: 'Royal Society bioacústica',
           hpRec: 350,
-
-          preset: &#39;trinado&#39;,
-
-          xcQuery: &#39;Troglodytes musculus&#39;,
-
+          preset: 'trinado',
+          xcQuery: 'Troglodytes musculus',
         },
-
       ];
 
-
-
       let selectedSpeciesId = null;
-
-      const freqRefBand = document.getElementById(&#39;freqRefBand&#39;);
-
-      const matchBanner = document.getElementById(&#39;matchBanner&#39;);
-
-      const speciesSearch = document.getElementById(&#39;speciesSearch&#39;);
-
-      const speciesList = document.getElementById(&#39;speciesList&#39;);
-
-      const speciesDockBtn = document.getElementById(&#39;speciesDockBtn&#39;);
-
-
+      const freqRefBand = document.getElementById('freqRefBand');
+      const matchBanner = document.getElementById('matchBanner');
+      const speciesSearch = document.getElementById('speciesSearch');
+      const speciesList = document.getElementById('speciesList');
+      const speciesDockBtn = document.getElementById('speciesDockBtn');
 
       function updateRefBand(sp) {
-
         if (!sp) {
-
-          freqRefBand.style.display = &#39;none&#39;;
-
+          freqRefBand.style.display = 'none';
           return;
-
         }
-
         const minC = freqToColor(sp.minHz).t;
-
         const maxC = freqToColor(sp.maxHz).t;
-
         const topPct = (1 - maxC) * 100;
-
         const heightPct = Math.max(4, (maxC - minC) * 100);
-
         freqRefBand.style.top = `${topPct.toFixed(1)}%`;
-
         freqRefBand.style.height = `${heightPct.toFixed(1)}%`;
-
-        freqRefBand.style.display = &#39;block&#39;;
-
+        freqRefBand.style.display = 'block';
       }
 
-
-
-      function renderSpeciesDB(filterText = &#39;&#39;) {
-
+      function renderSpeciesDB(filterText = '') {
         const q = filterText.trim().toLowerCase();
-
-        const filtered = SPECIES_DB.filter((s) =&gt;
-
+        const filtered = SPECIES_DB.filter((s) =>
           !q ||
-
           s.name.toLowerCase().includes(q) ||
-
           s.sci.toLowerCase().includes(q) ||
-
           s.pattern.toLowerCase().includes(q)
-
         );
-
         if (filtered.length === 0) {
-
-          speciesList.innerHTML = &#39;&lt;div class=&quot;empty-msg&quot;&gt;Nenhuma espécie encontrada para essa busca.&lt;/div&gt;&#39;;
-
+          speciesList.innerHTML = '<div class="empty-msg">Nenhuma espécie encontrada para essa busca.</div>';
           return;
-
         }
-
-        speciesList.innerHTML = filtered.map((s) =&gt; {
-
+        speciesList.innerHTML = filtered.map((s) => {
           const isSel = s.id === selectedSpeciesId;
-
           const xcUrl = `https://xeno-canto.org/explore?query=${encodeURIComponent(s.xcQuery)}`;
-
           return `
-
-            &lt;div class=&quot;species-card ${isSel ? &#39;selected&#39; : &#39;&#39;}&quot; data-sp-id=&quot;${s.id}&quot;&gt;
-
-              &lt;div class=&quot;species-card-top&quot;&gt;
-
-                &lt;div&gt;
-
-                  &lt;div class=&quot;species-card-name&quot;&gt;${s.name}&lt;/div&gt;
-
-                  &lt;div class=&quot;species-card-sci&quot;&gt;${s.sci}&lt;/div&gt;
-
-                &lt;/div&gt;
-
-                &lt;span class=&quot;species-freq-badge&quot;&gt;${s.bandLabel}&lt;/span&gt;
-
-              &lt;/div&gt;
-
-              &lt;div class=&quot;species-card-desc&quot;&gt;${s.pattern}&lt;/div&gt;
-
-              &lt;div class=&quot;species-card-meta&quot;&gt;Fonte: ${s.source} · Filtro sugerido: ${s.hpRec} Hz&lt;/div&gt;
-
-              &lt;div class=&quot;species-card-actions&quot;&gt;
-
-                &lt;button class=&quot;btn ${isSel ? &#39;active&#39; : &#39;&#39;}&quot; data-action=&quot;compare&quot; data-id=&quot;${s.id}&quot; style=&quot;padding:5px 9px; font-size:11px;&quot;&gt;
-
-                  ${isSel ? &#39;Comparando no 3D&#39; : &#39;Comparar no 3D&#39;}
-
-                &lt;/button&gt;
-
-                &lt;a class=&quot;btn&quot; href=&quot;${xcUrl}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot; style=&quot;padding:5px 9px; font-size:11px; text-decoration:none;&quot;&gt;
-
+            <div class="species-card ${isSel ? 'selected' : ''}" data-sp-id="${escapeHtml(s.id)}">
+              <div class="species-card-top">
+                <div>
+                  <div class="species-card-name">${escapeHtml(s.name)}</div>
+                  <div class="species-card-sci">${escapeHtml(s.sci)}</div>
+                </div>
+                <span class="species-freq-badge">${escapeHtml(s.bandLabel)}</span>
+              </div>
+              <div class="species-card-desc">${escapeHtml(s.pattern)}</div>
+              <div class="species-card-meta">Fonte: ${escapeHtml(s.source)} · Filtro sugerido: ${s.hpRec} Hz</div>
+              <div class="species-card-actions">
+                <button class="btn ${isSel ? 'active' : ''}" data-action="compare" data-id="${escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">
+                  ${isSel ? 'Comparando no 3D' : 'Comparar no 3D'}
+                </button>
+                <a class="btn" href="${escapeHtml(xcUrl)}" target="_blank" rel="noopener" style="padding:5px 9px; font-size:11px; text-decoration:none;">
                   Áudios Xeno-canto ↗
-
-                &lt;/a&gt;
-
-              &lt;/div&gt;
-
-            &lt;/div&gt;
-
+                </a>
+              </div>
+            </div>
           `;
+        }).join('');
 
-        }).join(&#39;&#39;);
-
-
-
-        speciesList.querySelectorAll(&#39;[data-action=&quot;compare&quot;]&#39;).forEach((btn) =&gt; {
-
-          btn.addEventListener(&#39;click&#39;, () =&gt; {
-
-            const sp = SPECIES_DB.find((x) =&gt; x.id === btn.dataset.id);
-
+        speciesList.querySelectorAll('[data-action="compare"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sp = SPECIES_DB.find((x) => x.id === btn.dataset.id);
             if (!sp) return;
-
             if (selectedSpeciesId === sp.id) {
-
               selectedSpeciesId = null;
-
               updateRefBand(null);
-
-              showToast(&#39;Faixa de referência removida.&#39;);
-
+              showToast('Faixa de referência removida.');
             } else {
-
               selectedSpeciesId = sp.id;
-
               updateRefBand(sp);
-
               speciesNameEl.textContent = sp.name;
-
               speciesSciEl.textContent = `${sp.sci} · ref. ${sp.bandLabel}`;
-
               state.highPassHz = sp.hpRec;
-
               hpSlider.value = String(sp.hpRec);
-
               hpVal.textContent = `${sp.hpRec} Hz`;
-
               if (highPass) highPass.frequency.value = sp.hpRec;
-
               showToast(`Faixa de ${sp.name} (${sp.bandLabel}) destacada.`);
-
             }
-
             renderSpeciesDB(speciesSearch.value);
-
           });
-
         });
-
       }
-
-
 
       function openSpeciesTab() {
-
-        drawer.classList.add(&#39;open&#39;);
-
-        document.querySelectorAll(&#39;.tab-btn&#39;).forEach((b) =&gt; {
-
-          b.classList.toggle(&#39;active&#39;, b.dataset.tab === &#39;species&#39;);
-
+        drawer.classList.add('open');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === 'species');
         });
-
-        document.querySelectorAll(&#39;.tab-panel&#39;).forEach((p) =&gt; {
-
-          p.style.display = p.id === &#39;tab-species&#39; ? &#39;block&#39; : &#39;none&#39;;
-
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.style.display = p.id === 'tab-species' ? 'block' : 'none';
         });
-
         renderSpeciesDB(speciesSearch.value);
-
       }
 
-
-
-      speciesDockBtn.addEventListener(&#39;click&#39;, openSpeciesTab);
-
-      matchBanner.addEventListener(&#39;click&#39;, openSpeciesTab);
-
-      speciesSearch.addEventListener(&#39;input&#39;, () =&gt; renderSpeciesDB(speciesSearch.value));
-
-
+      speciesDockBtn.addEventListener('click', openSpeciesTab);
+      matchBanner.addEventListener('click', openSpeciesTab);
+      speciesSearch.addEventListener('input', () => renderSpeciesDB(speciesSearch.value));
 
       // Periodically match dominant frequency against verified DB
-
-      setInterval(() =&gt; {
-
-        if (state.currentAmp &gt;= state.threshold &amp;&amp; state.currentFreq &gt; 350) {
-
+      setInterval(() => {
+        if (state.currentAmp >= state.threshold && state.currentFreq > 350) {
           const matches = SPECIES_DB.filter(
-
-            (s) =&gt; state.currentFreq &gt;= s.minHz &amp;&amp; state.currentFreq &lt;= s.maxHz
-
+            (s) => state.currentFreq >= s.minHz && state.currentFreq <= s.maxHz
           );
-
-          if (matches.length &gt; 0) {
-
-            const names = matches.slice(0, 2).map((m) =&gt; m.name).join(&#39;, &#39;);
-
-            const more = matches.length &gt; 2 ? ` +${matches.length - 2}` : &#39;&#39;;
-
+          if (matches.length > 0) {
+            const names = matches.slice(0, 2).map((m) => m.name).join(', ');
+            const more = matches.length > 2 ? ` +${matches.length - 2}` : '';
             matchBanner.textContent = `Faixa compatível: ${names}${more}`;
-
-            matchBanner.classList.add(&#39;visible&#39;);
-
+            matchBanner.classList.add('visible');
           } else {
-
-            matchBanner.classList.remove(&#39;visible&#39;);
-
+            matchBanner.classList.remove('visible');
           }
-
         } else {
-
-          matchBanner.classList.remove(&#39;visible&#39;);
-
+          matchBanner.classList.remove('visible');
         }
-
       }, 280);
 
-
-
       // --- Xeno-canto API v3 Live Search Integration ---
-
-      const xcApiKeyInput = document.getElementById(&#39;xcApiKey&#39;);
-
-      const xcSaveKeyBtn = document.getElementById(&#39;xcSaveKeyBtn&#39;);
-
-      const xcQueryInput = document.getElementById(&#39;xcQueryInput&#39;);
-
-      const xcSearchBtn = document.getElementById(&#39;xcSearchBtn&#39;);
-
-      const xcFilterBrazil = document.getElementById(&#39;xcFilterBrazil&#39;);
-
-      const xcFilterQuality = document.getElementById(&#39;xcFilterQuality&#39;);
-
-      const xcStatus = document.getElementById(&#39;xcStatus&#39;);
-
-      const xcResults = document.getElementById(&#39;xcResults&#39;);
-
-
+      const xcApiKeyInput = document.getElementById('xcApiKey');
+      const xcSaveKeyBtn = document.getElementById('xcSaveKeyBtn');
+      const xcQueryInput = document.getElementById('xcQueryInput');
+      const xcSearchBtn = document.getElementById('xcSearchBtn');
+      const xcFilterBrazil = document.getElementById('xcFilterBrazil');
+      const xcFilterQuality = document.getElementById('xcFilterQuality');
+      const xcStatus = document.getElementById('xcStatus');
+      const xcResults = document.getElementById('xcResults');
 
       let xcOnlyBrazil = true;
-
       let xcOnlyAB = true;
 
-
-
       try {
-
-        const savedKey = localStorage.getItem(&#39;biosound_xc_key&#39;) || &#39;&#39;;
-
+        const savedKey = localStorage.getItem('biosound_xc_key') || '';
         if (savedKey) {
-
           xcApiKeyInput.value = savedKey;
-
-          xcStatus.textContent = &#39;Chave carregada. Digite um nome científico ou espécie e toque em Buscar.&#39;;
-
+          xcStatus.textContent = 'Chave carregada. Digite um nome científico ou espécie e toque em Buscar.';
         }
-
       } catch (_) {}
 
-
-
-      xcSaveKeyBtn.addEventListener(&#39;click&#39;, () =&gt; {
-
+      xcSaveKeyBtn.addEventListener('click', () => {
         const k = xcApiKeyInput.value.trim();
-
         try {
-
           if (k) {
-
-            localStorage.setItem(&#39;biosound_xc_key&#39;, k);
-
-            xcStatus.className = &#39;xc-status&#39;;
-
-            xcStatus.textContent = &#39;Chave salva neste dispositivo.&#39;;
-
-            showToast(&#39;Chave Xeno-canto salva.&#39;);
-
+            localStorage.setItem('biosound_xc_key', k);
+            xcStatus.className = 'xc-status';
+            xcStatus.textContent = 'Chave salva neste dispositivo.';
+            showToast('Chave Xeno-canto salva.');
           } else {
-
-            localStorage.removeItem(&#39;biosound_xc_key&#39;);
-
-            xcStatus.textContent = &#39;Chave removida.&#39;;
-
+            localStorage.removeItem('biosound_xc_key');
+            xcStatus.textContent = 'Chave removida.';
           }
-
         } catch (_) {
-
-          showToast(&#39;Chave definida para esta sessão.&#39;);
-
+          showToast('Chave definida para esta sessão.');
         }
-
       });
 
-
-
-      xcFilterBrazil.addEventListener(&#39;click&#39;, () =&gt; {
-
+      xcFilterBrazil.addEventListener('click', () => {
         xcOnlyBrazil = !xcOnlyBrazil;
-
-        xcFilterBrazil.classList.toggle(&#39;on&#39;, xcOnlyBrazil);
-
+        xcFilterBrazil.classList.toggle('on', xcOnlyBrazil);
       });
 
-
-
-      xcFilterQuality.addEventListener(&#39;click&#39;, () =&gt; {
-
+      xcFilterQuality.addEventListener('click', () => {
         xcOnlyAB = !xcOnlyAB;
-
-        xcFilterQuality.classList.toggle(&#39;on&#39;, xcOnlyAB);
-
+        xcFilterQuality.classList.toggle('on', xcOnlyAB);
       });
-
-
 
       async function searchXenoCanto() {
-
         const apiKey = xcApiKeyInput.value.trim();
-
         const rawQuery = xcQueryInput.value.trim();
-
         if (!apiKey) {
-
-          xcStatus.className = &#39;xc-status err&#39;;
-
-          xcStatus.textContent = &#39;Cole sua chave gratuita do Xeno-canto v3 acima (clique em &quot;Obter chave ↗&quot;).&#39;;
-
+          xcStatus.className = 'xc-status err';
+          xcStatus.textContent = 'Cole sua chave gratuita do Xeno-canto v3 acima (clique em "Obter chave ↗").';
           return;
-
         }
-
         if (!rawQuery) {
-
-          xcStatus.className = &#39;xc-status err&#39;;
-
-          xcStatus.textContent = &#39;Digite uma espécie ou gênero para pesquisar (ex.: Turdus rufiventris).&#39;;
-
+          xcStatus.className = 'xc-status err';
+          xcStatus.textContent = 'Digite uma espécie ou gênero para pesquisar (ex.: Turdus rufiventris).';
           return;
-
         }
-
-
 
         // Build Xeno-canto v3 tagged query
-
-        const tags = [&#39;grp:&quot;birds&quot;&#39;];
-
-        if (rawQuery.includes(&#39;:&#39;)) {
-
+        const tags = ['grp:"birds"'];
+        if (rawQuery.includes(':')) {
           tags.push(rawQuery);
-
         } else {
-
           // Support scientific name (genus species) or common/species search
-
           const parts = rawQuery.split(/\s+/);
-
-          if (parts.length &gt;= 2) {
-
-            tags.push(`sp:&quot;${parts[0]} ${parts[1]}&quot;`);
-
+          if (parts.length >= 2) {
+            tags.push(`sp:"${parts[0]} ${parts[1]}"`);
           } else {
-
-            tags.push(`&quot;${rawQuery}&quot;`);
-
+            tags.push(`"${rawQuery}"`);
           }
-
         }
+        if (xcOnlyBrazil) tags.push('cnt:"Brazil"');
+        if (xcOnlyAB) tags.push('q:">C"');
 
-        if (xcOnlyBrazil) tags.push(&#39;cnt:&quot;Brazil&quot;&#39;);
+        const qStr = tags.join(' ');
+        const url = `https://xeno-canto.org/api/3/recordings?query=${encodeURIComponent(qStr)}&key=${encodeURIComponent(apiKey)}`;
 
-        if (xcOnlyAB) tags.push(&#39;q:&quot;&gt;C&quot;&#39;);
-
-
-
-        const qStr = tags.join(&#39; &#39;);
-
-        const url = `https://xeno-canto.org/api/3/recordings?query=${encodeURIComponent(qStr)}&amp;key=${encodeURIComponent(apiKey)}`;
-
-
-
-        xcStatus.className = &#39;xc-status&#39;;
-
-        xcStatus.textContent = &#39;Consultando API Xeno-canto v3...&#39;;
-
-        xcResults.innerHTML = &#39;&#39;;
-
-
+        xcStatus.className = 'xc-status';
+        xcStatus.textContent = 'Consultando API Xeno-canto v3...';
+        xcResults.innerHTML = '';
 
         try {
-
           const resp = await fetch(url);
-
           if (!resp.ok) {
-
             throw new Error(`HTTP ${resp.status}`);
-
           }
-
           const data = await resp.json();
-
           if (data.error) {
-
             throw new Error(data.message || data.error);
-
           }
-
           const recs = Array.isArray(data.recordings) ? data.recordings.slice(0, 12) : [];
-
           if (recs.length === 0) {
-
-            xcStatus.textContent = &#39;Nenhuma gravação encontrada com esses filtros. Tente desativar &quot;Qualidade A/B&quot; ou usar o nome científico.&#39;;
-
+            xcStatus.textContent = 'Nenhuma gravação encontrada com esses filtros. Tente desativar "Qualidade A/B" ou usar o nome científico.';
             return;
-
           }
-
           xcStatus.textContent = `${data.numRecordings || recs.length} gravações encontradas (mostrando ${recs.length}).`;
-
-          xcResults.innerHTML = recs.map((r) =&gt; {
-
-            const sci = `${r.gen || &#39;&#39;} ${r.sp || &#39;&#39;}`.trim();
-
-            const q = (r.q || &#39;?&#39;).toUpperCase();
-
-            const qClass = (q === &#39;A&#39; || q === &#39;B&#39;) ? &#39;qa&#39; : &#39;&#39;;
-
-            const recUrl = `https://xeno-canto.org/${r.id}`;
-
-            const fileUrl = r.file &amp;&amp; r.file.startsWith(&#39;http&#39;) ? r.file : (r.file ? `https:${r.file}` : &#39;&#39;);
-
-            const loc = [r.loc, r.cnt].filter(Boolean).join(&#39;, &#39;);
-
+          xcResults.innerHTML = recs.map((r) => {
+            const sci = `${r.gen || ''} ${r.sp || ''}`.trim();
+            const q = (r.q || '?').toUpperCase();
+            const qClass = (q === 'A' || q === 'B') ? 'qa' : '';
+            const recUrl = `https://xeno-canto.org/${encodeURIComponent(String(r.id || ''))}`;
+            const fileUrl = r.file && r.file.startsWith('http') ? r.file : (r.file ? `https:${r.file}` : '');
+            const loc = [r.loc, r.cnt].filter(Boolean).join(', ');
             const title = r.en || sci || `XC${r.id}`;
-
             return `
-
-              &lt;div class=&quot;xc-rec-card&quot;&gt;
-
-                &lt;div class=&quot;xc-rec-head&quot;&gt;
-
-                  &lt;div class=&quot;xc-rec-title&quot;&gt;${title}&lt;/div&gt;
-
-                  &lt;span class=&quot;xc-q-badge ${qClass}&quot;&gt;Q:${q}&lt;/span&gt;
-
-                &lt;/div&gt;
-
-                &lt;div class=&quot;xc-rec-meta&quot;&gt;${sci} · ${r.type || &#39;vocalização&#39;} · ${r.length || &#39;—&#39;} · ${loc}&lt;/div&gt;
-
-                &lt;div class=&quot;xc-rec-meta&quot;&gt;Gravador: ${r.rec || &#39;—&#39;} · ID: XC${r.id}&lt;/div&gt;
-
-                &lt;div class=&quot;species-card-actions&quot;&gt;
-
-                  ${fileUrl ? `&lt;button class=&quot;btn&quot; data-xc-play=&quot;${fileUrl}&quot; data-xc-title=&quot;${title.replace(/&quot;/g, &#39;&amp;quot;&#39;)}&quot; data-xc-sci=&quot;${sci.replace(/&quot;/g, &#39;&amp;quot;&#39;)}&quot; style=&quot;padding:4px 8px; font-size:10px;&quot;&gt;Tocar no 3D&lt;/button&gt;` : &#39;&#39;}
-
-                  &lt;a class=&quot;btn&quot; href=&quot;${recUrl}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot; style=&quot;padding:4px 8px; font-size:10px; text-decoration:none;&quot;&gt;Abrir XC${r.id} ↗&lt;/a&gt;
-
-                &lt;/div&gt;
-
-              &lt;/div&gt;
-
+              <div class="xc-rec-card">
+                <div class="xc-rec-head">
+                  <div class="xc-rec-title">${escapeHtml(title)}</div>
+                  <span class="xc-q-badge ${qClass}">Q:${escapeHtml(q)}</span>
+                </div>
+                <div class="xc-rec-meta">${escapeHtml(sci)} · ${escapeHtml(r.type || 'vocalização')} · ${escapeHtml(r.length || '—')} · ${escapeHtml(loc)}</div>
+                <div class="xc-rec-meta">Gravador: ${escapeHtml(r.rec || '—')} · ID: XC${escapeHtml(r.id)}</div>
+                <div class="species-card-actions">
+                  ${fileUrl ? `<button class="btn" data-xc-play="${escapeHtml(fileUrl)}" data-xc-title="${escapeHtml(title)}" data-xc-sci="${escapeHtml(sci)}" style="padding:4px 8px; font-size:10px;">Tocar no 3D</button>` : ''}
+                  <a class="btn" href="${escapeHtml(recUrl)}" target="_blank" rel="noopener" style="padding:4px 8px; font-size:10px; text-decoration:none;">Abrir XC${escapeHtml(r.id)} ↗</a>
+                </div>
+              </div>
             `;
+          }).join('');
 
-          }).join(&#39;&#39;);
-
-
-
-          xcResults.querySelectorAll(&#39;[data-xc-play]&#39;).forEach((btn) =&gt; {
-
-            btn.addEventListener(&#39;click&#39;, () =&gt; {
-
+          xcResults.querySelectorAll('[data-xc-play]').forEach((btn) => {
+            btn.addEventListener('click', () => {
               const fUrl = btn.dataset.xcPlay;
-
               const title = btn.dataset.xcTitle;
-
               const sci = btn.dataset.xcSci;
-
               loadAudioUrl(fUrl, title, `${sci} · Xeno-canto API v3`);
-
-              drawer.classList.remove(&#39;open&#39;);
-
-              showToast(&#39;Carregando áudio do Xeno-canto...&#39;);
-
+              drawer.classList.remove('open');
+              showToast('Carregando áudio do Xeno-canto...');
             });
-
           });
-
         } catch (err) {
-
-          xcStatus.className = &#39;xc-status err&#39;;
-
+          xcStatus.className = 'xc-status err';
           xcStatus.textContent = `Não foi possível consultar (${err.message}). Verifique a chave de API ou a conexão.`;
-
         }
-
       }
 
-
-
-      xcSearchBtn.addEventListener(&#39;click&#39;, searchXenoCanto);
-
-      xcQueryInput.addEventListener(&#39;keydown&#39;, (e) =&gt; {
-
-        if (e.key === &#39;Enter&#39;) searchXenoCanto();
-
+      xcSearchBtn.addEventListener('click', searchXenoCanto);
+      xcQueryInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') searchXenoCanto();
       });
 
-
-
-      renderSpeciesDB(&#39;&#39;);
-
-
+      renderSpeciesDB('');
 
       // Seed initial nodes so screen opens alive
-
-      for (let i = 0; i &lt; 36; i++) {
-
+      for (let i = 0; i < 36; i++) {
         state.sessionTime = i * 0.08;
-
         const chirp = Math.sin(i * 0.45) * 0.5 + 0.5;
-
         emitNode(0.18 + chirp * 0.38, 1700 + chirp * 4200);
-
-        state.nodes.forEach((n) =&gt; (n.lifetime += 0.07));
-
+        state.nodes.forEach((n) => (n.lifetime += 0.07));
       }
-
-
+      state.lastEmissionTime = state.sessionTime;
 
       requestAnimationFrame(frame);
-
     })();
-
-  &lt;/script&gt;
-
-&lt;/body&gt;
-
-&lt;/html&gt;
-
+  </script>
+</body>
+</html>
