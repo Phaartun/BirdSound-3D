@@ -4,6 +4,7 @@ Aplicativo web interativo (**PWA instalável no celular**) para visualização *
 
 ## Abrir o aplicativo online
 - **[Abrir BioSound 3D v2.6 PRO (Recomendado · PWA + Catálogo Global + Mapa + 3D)](https://phaartun.github.io/BirdSound-3D/v2/)**
+- **[Jogar BioSound Games (BioQuiz 3D & Detetive Bioacústico)](https://phaartun.github.io/BioSound-Games/)**
 - [Abrir Laboratório BirdNET (Testes isolados via API / TFLite)](https://phaartun.github.io/BirdSound-3D/v2/birdnet-test.html)
 - [Abrir BioSound 3D v1 (Versão original em arquivo único)](https://phaartun.github.io/BirdSound-3D/)
 
