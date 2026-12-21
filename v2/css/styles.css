@@ -870,6 +870,43 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 7px;
 }
 
+/* Interactive Field Map & Diary */
+.map-box {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: #070b12;
+  margin-bottom: 10px;
+}
+
+#mapCanvas {
+  width: 100%;
+  height: 196px;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+#mapCanvas:active {
+  cursor: grabbing;
+}
+
+.map-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.diary-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+
 .field-input {
   width: 100%;
   padding: 9px 11px;
