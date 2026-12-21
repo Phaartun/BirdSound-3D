@@ -3,11 +3,11 @@
 Aplicativo web interativo (**PWA instalável no celular**) para visualização **3D** e **espectral** em tempo real de cantos de aves, captura de áudio em campo com redução de ruídos inteligente, catálogo global aberto, reconhecimento automático das espécies prováveis e diário de campo com mapa interativo.
 
 ## Abrir o aplicativo online
-- **[Abrir BioSound 3D v2.5.1 (Recomendado · PWA + Catálogo Global + Mapa + 3D)](https://phaartun.github.io/BirdSound-3D/v2/)**
+- **[Abrir BioSound 3D v2.6 PRO (Recomendado · PWA + Catálogo Global + Mapa + 3D)](https://phaartun.github.io/BirdSound-3D/v2/)**
 - [Abrir Laboratório BirdNET (Testes isolados via API / TFLite)](https://phaartun.github.io/BirdSound-3D/v2/birdnet-test.html)
 - [Abrir BioSound 3D v1 (Versão original em arquivo único)](https://phaartun.github.io/BirdSound-3D/)
 
-## Principais Recursos Atuais (`v2.5.1`)
+## Principais Recursos Atuais (`v2.6 PRO`)
 - **Visualizador 3D & Análise Espectral 2D**: 3 geometrias 3D (**Espiral**, **Anel 360°**, **Onda 3D**), anéis de frequência, espectrograma 2D em cascata com **curva FFT** e marcador de pico na faixa inferior dedicada, além de exportação em PNG.
 - **Catálogo Global + Offline Seletivo**: 20 espécies nativas (brasileiras e globais) com síntese bioacústica offline, acervo aberto **Xeno-canto CC (Sem Chave)**, catálogo taxonômico **11.000+ Aves** (iNaturalist) com filtro anti-voz, opção **▶ Só Ouvir** vs **⬇ Salvar Offline** (IndexedDB), favoritos, criação de novas espécies e **📊 Mapa Sonoro** individual.
 - **Captura de Campo Limpa**: **Redução de Ruídos** unificada (corta-vento 24 dB/oitava + passa-baixa + Noise Gate suave de 680 ms) e chave exclusiva **Filtrar Voz Humana**.
@@ -20,6 +20,14 @@ Aplicativo web interativo (**PWA instalável no celular**) para visualização *
 - **iPhone / iPad (Safari)**: abra o link no Safari, toque em **Compartilhar** e selecione **Adicionar à Tela de Início**.
 
 ## Histórico Completo de Versões (clique para expandir)
+
+<details>
+<summary><strong>v2.6 PRO — Paletas Científicas (Inferno/Viridis), Cascata 3D e Curva FFT Inferior</strong></summary>
+
+- **3 paletas científicas no Espectrograma 2D**: *Neon*, *Inferno Lab* e *Viridis*, com grade calibrada (`1k`, `3k`, `6k`), marcador de pico na lateral direita e **curva FFT preenchida em gradiente na faixa inferior**.
+- **BioSound 3D Pro**: piso espacial calibrado em 3D, feixes luminosos duplos e **4º modo `Cascata 3D`** (terreno acústico tridimensional).
+
+</details>
 
 <details>
 <summary><strong>v2.5 / v2.5.1 — Catálogo Global (11.000+ Aves), BirdNET Lab e Espectrograma Limpo</strong></summary>
