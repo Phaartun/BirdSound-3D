@@ -1,51 +1,112 @@
 # BioSound 3D — Visualizador Bioacústico de Cantos de Aves
 
-Aplicativo web interativo (PWA instalável no celular) para visualização 3D em tempo real de cantos de aves brasileiras, captura de áudio em campo com redução de ruídos inteligente, reconhecimento automático das espécies prováveis e diário de campo com mapa interativo.
+Aplicativo web interativo (**PWA instalável no celular**) para visualização **3D** e **espectral** em tempo real de cantos de aves, captura de áudio em campo com redução de ruídos inteligente, catálogo global aberto, reconhecimento automático das espécies prováveis e diário de campo com mapa interativo.
 
 ## Abrir o aplicativo online
-- **[Abrir BioSound 3D v2.2 (Recomendado · PWA + Sons Reais + Mapa + Filtros)](https://phaartun.github.io/BirdSound-3D/v2/)**
+- **[Abrir BioSound 3D v2.5.1 (Recomendado · PWA + Catálogo Global + Mapa + 3D)](https://phaartun.github.io/BirdSound-3D/v2/)**
+- [Abrir Laboratório BirdNET (Testes isolados via API / TFLite)](https://phaartun.github.io/BirdSound-3D/v2/birdnet-test.html)
 - [Abrir BioSound 3D v1 (Versão original em arquivo único)](https://phaartun.github.io/BirdSound-3D/)
 
-## Novidades da versão 2.2
-- **Redução de Ruídos unificada**: combina filtro corta-vento duplo (24 dB/oitava), corte de ruídos graves de trânsito/motos, limitador suave sem "bombeamento" e **Noise Gate adaptativo (-24 dB)** que elimina o chiado contínuo ("som de cachoeira") entre um canto e outro.
-- **Filtrar Voz Humana (chave exclusiva)**: isola conversas ao redor atuando nas frequências e formantes da fala (`1.05–2.05 kHz` + passa-alta `1.45 kHz`) mantendo os cantos agudos das aves limpos.
-- **Reconhecimento Automático (Top 3 aves)**: ao encerrar uma gravação ao vivo ou importar áudios do celular/WhatsApp (`.mp4`, `.opus`, `.m4a`, `.wav`, `.mp3`, `.ogg`), o sistema analisa espectro, ritmo e tonalidade e lista as 3 espécies mais prováveis com botão para ouvir o canto real de cada uma e confirmar — além de opção opcional com **IA Gemini Áudio**.
-- **Diário de Campo + Mapa Interativo**: aba **Mapa** com cartografia escura sem chave de API (OpenStreetMap), localização via GPS, pinos coloridos por frequência do canto, notas de campo, reprodução de áudio vinculado e exportação em **CSV**.
-- **Cantos reais + síntese bioacústica offline**: biblioteca com 8 espécies brasileiras reproduzindo gravações reais (Creative Commons / Wikimedia Commons e busca no Xeno-canto) e síntese bioacústica própria quando estiver sem internet.
-- **PWA instalável com logo exclusiva**: ícone dedicado e funcionamento offline via Service Worker.
+## Principais Recursos Atuais (`v2.5.1`)
+- **Visualizador 3D & Análise Espectral 2D**: 3 geometrias 3D (**Espiral**, **Anel 360°**, **Onda 3D**), anéis de frequência, espectrograma 2D em cascata com **curva FFT** e marcador de pico na faixa inferior dedicada, além de exportação em PNG.
+- **Catálogo Global + Offline Seletivo**: 20 espécies nativas (brasileiras e globais) com síntese bioacústica offline, acervo aberto **Xeno-canto CC (Sem Chave)**, catálogo taxonômico **11.000+ Aves** (iNaturalist) com filtro anti-voz, opção **▶ Só Ouvir** vs **⬇ Salvar Offline** (IndexedDB), favoritos, criação de novas espécies e **📊 Mapa Sonoro** individual.
+- **Captura de Campo Limpa**: **Redução de Ruídos** unificada (corta-vento 24 dB/oitava + passa-baixa + Noise Gate suave de 680 ms) e chave exclusiva **Filtrar Voz Humana**.
+- **Reconhecimento Automático (Top 3) + WhatsApp MP4**: analisa gravações ao vivo ou arquivos (`.mp4`, `.opus`, `.m4a`, `.wav`, `.mp3`, `.ogg`), sugere as 3 aves mais prováveis e oferece análise opcional por **IA Gemini Áudio**.
+- **Diário de Campo & Mapa Interativo**: mapa escuro **OpenStreetMap** sem chave de API, GPS, pinos coloridos por frequência e exportação em **CSV**.
+- **5 Idiomas & PWA**: seletor instantâneo (**🇧🇷 PT**, **🇺🇸 EN**, **🇪🇸 ES**, **🇫🇷 FR**, **🇨🇳 中文**) e atualização automática em segundo plano via Service Worker.
 
 ## Como instalar no celular (PWA)
-- **Android (Chrome / Edge)**: abra [https://phaartun.github.io/BirdSound-3D/v2/](https://phaartun.github.io/BirdSound-3D/v2/) no navegador e toque em **Instalar App** (no topo da tela ou no menu do navegador → *Instalar aplicativo*).
+- **Android (Chrome / Edge)**: abra [https://phaartun.github.io/BirdSound-3D/v2/](https://phaartun.github.io/BirdSound-3D/v2/) no navegador e toque em **Instalar App** (no topo da tela ou no menu → *Instalar aplicativo*).
 - **iPhone / iPad (Safari)**: abra o link no Safari, toque em **Compartilhar** e selecione **Adicionar à Tela de Início**.
 
-## Estrutura modular (`/v2`)
+## Histórico Completo de Versões (clique para expandir)
+
+<details>
+<summary><strong>v2.5 / v2.5.1 — Catálogo Global (11.000+ Aves), BirdNET Lab e Espectrograma Limpo</strong></summary>
+
+- **Catálogo Global de 11.000+ Aves** via API aberta do iNaturalist (nomes no idioma selecionado + busca automática de cantos reais).
+- **Filtro anti-voz humana** na busca do acervo global (bloqueia artigos narrados da Wikipédia e pronúncias humanas).
+- **Laboratório BirdNET isolado (`birdnet-test.html`)** para testar identificação via API BirdNET-Analyzer e inferência offline TensorFlow.js/TFLite WASM.
+- **Espectrograma 2D aprimorado**: curva FFT e marcador de pico movidos para a faixa preta inferior, sem sobrepor as linhas do canto.
+
+</details>
+
+<details>
+<summary><strong>v2.4 — Modos 3D, Curva FFT ao Vivo e Mapa Sonoro por Espécie</strong></summary>
+
+- **3 modos de geometria 3D**: *Espiral*, *Anel 360°* e *Onda 3D*, com anéis de altitude por frequência e halo harmônico na nota ativa.
+- **Curva FFT em tempo real** e linhas de referência (1, 3 e 6 kHz) no espectrograma 2D.
+- **📊 Mapa Sonoro característico** em cada espécie e filtro limpo no feed automático *Global (XC)*.
+
+</details>
+
+<details>
+<summary><strong>v2.3 — Biblioteca Dinâmica, Offline Seletivo e 5 Idiomas</strong></summary>
+
+- Banco nativo ampliado para **20 espécies** (16 brasileiras + 4 globais) com síntese bioacústica dedicada.
+- Separação entre **▶ Só Ouvir** (streaming) e **⬇ Salvar Offline** (IndexedDB com tamanho em KB/MB e botão para apagar), além de **★ Favoritas** e **+ Nova Espécie** com contador dinâmico.
+- Seletor multilíngue no topo (**PT, EN, ES, FR, 中文**).
+
+</details>
+
+<details>
+<summary><strong>v2.2 / v2.2.1 / v2.2.2 — Noise Gate Suavizado, Voz Humana e Mapa OpenStreetMap</strong></summary>
+
+- **Redução de Ruídos unificada** com Noise Gate suavizado (**680 ms** de sustentação, ataque de 6 ms e piso gentil de -13 dB) para não cortar sílabas suaves.
+- Chave exclusiva **Filtrar Voz Humana** e suporte direto a áudios `.mp4` / `.opus` do WhatsApp.
+- **Diário de Campo + Mapa Interativo** em modo escuro usando **OpenStreetMap** sem chave de API, GPS e exportação CSV.
+- **Service Worker `network-first`** para atualizações automáticas no celular.
+
+</details>
+
+<details>
+<summary><strong>v2.0 / v2.1 — Arquitetura Modular, PWA, Logo Exclusiva e Reconhecimento Top 3</strong></summary>
+
+- Separação em módulos JavaScript limpos dentro de `/v2` com funcionamento offline via `file://` e HTTPS.
+- Logo exclusiva, manifesto PWA, ícones `192×192` e `512×512`, integração Wikimedia Commons (CC) / Xeno-canto e painel de **Reconhecimento Automático Top 3**.
+
+</details>
+
+<details>
+<summary><strong>v1.0 — Versão Original Corrigida (Arquivo Único)</strong></summary>
+
+- Correção de codificação HTML no `index.html` original, ajuste do relógio de sessão ao trocar de modo, otimização de fonte no Canvas 3D e proteção contra XSS.
+
+</details>
+
+<details>
+<summary><strong>Estrutura modular (/v2) — clique para ver os arquivos</strong></summary>
+
 ```text
 v2/
 ├── index.html             # Estrutura HTML semântica e metadados PWA
+├── birdnet-test.html      # Laboratório isolado BirdNET (API + TFLite WASM)
 ├── manifest.json          # Manifesto de aplicativo instalável (PWA)
-├── sw.js                  # Service Worker (cache offline + atualização automática)
+├── sw.js                  # Service Worker (network-first + offline)
 ├── icons/                 # Logo exclusiva em SVG, 192×192 e 512×512 PNG
 ├── css/
 │   └── styles.css         # Interface escura, HUD de telemetria, mapa e espectrograma 2D
 └── js/
-    ├── species-db.js      # Banco de espécies brasileiras + resolvedor de áudio real (MP3/Ogg CORS)
+    ├── i18n.js            # Tradução instantânea em 5 idiomas (PT, EN, ES, FR, 中文)
+    ├── species-db.js      # Catálogo nativo (20 espécies), customizadas e cache offline (IndexedDB)
     ├── bird-synth.js      # Sintetizador bioacústico multi-harmônico offline
     ├── bird-identifier.js # Reconhecimento automático Top 3 (offline + IA Gemini Áudio opcional)
-    ├── field-diary.js     # Mapa interativo (OpenStreetMap escuro + GPS) e diário de observação CSV
-    ├── audio-engine.js    # Web Audio API (Mic + ganho + Redução de Ruídos + Noise Gate + Voz + FFT)
-    ├── spectrogram-2d.js  # Espectrograma 2D em cascata em tempo real (300 Hz – 10 kHz)
-    ├── renderer-3d.js     # Projeção 3D matemática em Canvas 2D, câmera orbital e exportação PNG
-    ├── xenocanto.js       # Busca Livre (Wikimedia CC sem chave) + API Xeno-canto v3
+    ├── field-diary.js     # Mapa interativo (OpenStreetMap escuro + GPS) e diário CSV
+    ├── audio-engine.js    # Web Audio API (Mic + Redução de Ruídos + Noise Gate 680 ms + Voz + FFT)
+    ├── spectrogram-2d.js  # Espectrograma 2D em cascata + faixa FFT inferior
+    ├── renderer-3d.js     # Projeção 3D (Espiral, Anel 360°, Onda 3D), câmera orbital e PNG
+    ├── xenocanto.js       # Acervo Global CC, 11.000+ Aves (iNaturalist) e Xeno-canto API v3
     ├── pwa.js             # Registro do Service Worker e botão Instalar App
     └── main.js            # Orquestração da interface e loop principal
 ```
 
-## Créditos
-- **Áudio**: gravações reais sob licenças Creative Commons via Wikimedia Commons e integração opcional com o [Xeno-canto](https://xeno-canto.org).
+</details>
+
+## Créditos & Fontes Abertas
+- **Áudio**: gravações reais sob licenças Creative Commons via Wikimedia Commons e integração com o [Xeno-canto](https://xeno-canto.org).
+- **Taxonomia Global**: catálogo de espécies de aves via [iNaturalist](https://www.inaturalist.org).
 - **Mapas**: dados cartográficos © [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Colaboradores & Contribuidores
-
 - **Idealização, Direção & Testes de Campo**: [@Phaartun](https://github.com/Phaartun)
 - **Desenvolvimento Assistido por IA**: **Antigravity (Google DeepMind)** com modelos **Gemini** (arquitetura modular, motor DSP bioacústico, análise espectral, PWA, mapa, i18n e validação ao vivo) + **Nano Banana** (criação da logo exclusiva do BioSound 3D)
-- **Apoio Técnico & APIs Abertas**: Wikimedia Commons (CC), Xeno-canto, iNaturalist (Aves) e OpenStreetMap
