@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biosound-3d-v2.6.2';
+const CACHE_NAME = 'biosound-3d-v2.6.3';
 const APP_SHELL = [
   './',
   './index.html',
