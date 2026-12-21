@@ -38,14 +38,16 @@
     const ctx = canvasEl.getContext('2d');
     const W = canvasEl.width;
     const H = canvasEl.height;
+    const BAR_H = 20;
+    const WF_H = Math.max(56, H - BAR_H - 2);
 
     const wfCanvas = document.createElement('canvas');
     wfCanvas.width = W;
-    wfCanvas.height = H;
+    wfCanvas.height = WF_H;
     const wfCtx = wfCanvas.getContext('2d');
 
     wfCtx.fillStyle = '#04060a';
-    wfCtx.fillRect(0, 0, W, H);
+    wfCtx.fillRect(0, 0, W, WF_H);
     ctx.fillStyle = '#04060a';
     ctx.fillRect(0, 0, W, H);
 
@@ -75,7 +77,7 @@
 
     function clear() {
       wfCtx.fillStyle = '#04060a';
-      wfCtx.fillRect(0, 0, W, H);
+      wfCtx.fillRect(0, 0, W, WF_H);
       ctx.fillStyle = '#04060a';
       ctx.fillRect(0, 0, W, H);
     }
@@ -90,6 +92,8 @@
     }
 
     function drawOverlay(sample) {
+      ctx.fillStyle = '#04060a';
+      ctx.fillRect(0, 0, W, H);
       ctx.drawImage(wfCanvas, 0, 0);
 
       ctx.save();
@@ -99,7 +103,7 @@
       ctx.textBaseline = 'bottom';
       [1000, 3000, 6000].forEach((hz) => {
         const col = NS.freqToColor(hz);
-        const y = Math.round((1 - col.t) * (H - 1)) + 0.5;
+        const y = Math.round((1 - col.t) * (WF_H - 1)) + 0.5;
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -111,10 +115,31 @@
         ctx.fillText(`${hz / 1000}k`, 3, y - 1);
       });
 
-      // Live vertical FFT spectrum curve on the right 54px strip (aligned with waterfall frequency axis)
+      // Right-edge live dominant frequency marker aligned with vertical waterfall axis
+      if (sample.amp > 0.02 && sample.domFreq >= 300) {
+        const col = NS.freqToColor(sample.domFreq);
+        const py = Math.round((1 - col.t) * (WF_H - 1));
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.beginPath();
+        ctx.arc(W - 5, py, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(W - 5, py, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dedicated bottom strip: Live horizontal FFT spectrum curve (300 Hz left -> 10 kHz right)
+      const barTop = WF_H + 2;
+      ctx.fillStyle = '#030509';
+      ctx.fillRect(0, barTop, W, H - barTop);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(0, barTop + 0.5);
+      ctx.lineTo(W, barTop + 0.5);
+      ctx.stroke();
+
       if (showFftCurve && sample.freqData && sample.freqData.length > 0) {
-        const stripW = 54;
-        const xBase = W - 1;
         const minF = 300;
         const maxF = 10000;
         const logMin = Math.log(minF);
@@ -122,60 +147,38 @@
         const nyquist = (sample.sampleRate || 48000) / 2;
         const binHz = nyquist / sample.freqData.length;
 
-        ctx.fillStyle = 'rgba(4, 6, 10, 0.52)';
-        ctx.fillRect(W - stripW, 0, stripW, H);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
-        ctx.beginPath();
-        ctx.moveTo(W - stripW + 0.5, 0);
-        ctx.lineTo(W - stripW + 0.5, H);
-        ctx.stroke();
-
-        const curveGrad = ctx.createLinearGradient(W - stripW, 0, W, 0);
-        curveGrad.addColorStop(0, palette === 'inferno' ? 'rgba(253, 180, 27, 0.35)' : 'rgba(56, 228, 182, 0.32)');
+        const curveGrad = ctx.createLinearGradient(0, barTop, 0, H);
+        curveGrad.addColorStop(0, palette === 'inferno' ? 'rgba(253, 180, 27, 0.42)' : 'rgba(56, 228, 182, 0.36)');
         curveGrad.addColorStop(1, 'rgba(56, 228, 182, 0.04)');
 
         ctx.beginPath();
-        ctx.moveTo(xBase, 0);
-        for (let y = 0; y < H; y += 2) {
-          const norm = 1 - y / (H - 1);
+        ctx.moveTo(0, H);
+        for (let x = 0; x < W; x += 2) {
+          const norm = x / (W - 1);
           const hz = Math.exp(logMin + norm * logSpan);
           const bin = Math.min(sample.freqData.length - 1, Math.max(1, Math.round(hz / binHz)));
           const mag = sample.freqData[bin] / 255;
-          const px = xBase - mag * (stripW - 5);
-          ctx.lineTo(px, y);
+          const py = H - 1 - mag * (BAR_H - 3);
+          ctx.lineTo(x, py);
         }
-        ctx.lineTo(xBase, H);
+        ctx.lineTo(W, H);
         ctx.closePath();
         ctx.fillStyle = curveGrad;
         ctx.fill();
 
         ctx.strokeStyle = palette === 'inferno' ? 'rgba(253, 195, 58, 0.95)' : 'rgba(56, 228, 182, 0.95)';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        for (let y = 0; y < H; y += 2) {
-          const norm = 1 - y / (H - 1);
+        for (let x = 0; x < W; x += 2) {
+          const norm = x / (W - 1);
           const hz = Math.exp(logMin + norm * logSpan);
           const bin = Math.min(sample.freqData.length - 1, Math.max(1, Math.round(hz / binHz)));
           const mag = sample.freqData[bin] / 255;
-          const px = xBase - mag * (stripW - 5);
-          if (y === 0) ctx.moveTo(px, y);
-          else ctx.lineTo(px, y);
+          const py = H - 1 - mag * (BAR_H - 3);
+          if (x === 0) ctx.moveTo(x, py);
+          else ctx.lineTo(x, py);
         }
         ctx.stroke();
-      }
-
-      // Live dominant frequency marker + glow
-      if (sample.amp > 0.02 && sample.domFreq >= 300) {
-        const col = NS.freqToColor(sample.domFreq);
-        const py = Math.round((1 - col.t) * (H - 1));
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.beginPath();
-        ctx.arc(W - 5, py, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(W - 5, py, 2.2, 0, Math.PI * 2);
-        ctx.fill();
       }
       ctx.restore();
     }
@@ -187,9 +190,9 @@
         tonalityEl.textContent = sample.amp > 0.01 ? `Tonal: ${sample.tonality}%` : 'Tonal: —';
       }
 
-      wfCtx.drawImage(wfCanvas, 1, 0, W - 1, H, 0, 0, W - 1, H);
+      wfCtx.drawImage(wfCanvas, 1, 0, W - 1, WF_H, 0, 0, W - 1, WF_H);
       wfCtx.fillStyle = '#04060a';
-      wfCtx.fillRect(W - 1, 0, 1, H);
+      wfCtx.fillRect(W - 1, 0, 1, WF_H);
 
       const minF = 300;
       const maxF = 10000;
@@ -200,8 +203,8 @@
         const nyquist = (sample.sampleRate || 48000) / 2;
         const binHz = nyquist / sample.freqData.length;
 
-        for (let y = 0; y < H; y++) {
-          const norm = 1 - y / (H - 1);
+        for (let y = 0; y < WF_H; y++) {
+          const norm = 1 - y / (WF_H - 1);
           const hz = Math.exp(logMin + norm * logSpan);
           const bin = Math.min(sample.freqData.length - 1, Math.max(1, Math.round(hz / binHz)));
           const mag = sample.freqData[bin] / 255;
@@ -212,11 +215,11 @@
         }
       } else if (sample.amp > 0.04 && sample.domFreq >= minF) {
         const col = NS.freqToColor(sample.domFreq);
-        const cy = Math.round((1 - col.t) * (H - 1));
-        const spread = Math.max(2, Math.round(4 + sample.amp * 8));
+        const cy = Math.round((1 - col.t) * (WF_H - 1));
+        const spread = Math.max(2, Math.round(4 + sample.amp * 7));
         for (let dy = -spread; dy <= spread; dy++) {
           const y = cy + dy;
-          if (y < 0 || y >= H) continue;
+          if (y < 0 || y >= WF_H) continue;
           const falloff = Math.max(0, 1 - Math.abs(dy) / (spread + 0.5));
           wfCtx.fillStyle = colorForMag(sample.domFreq, falloff * sample.amp * 1.1);
           wfCtx.fillRect(W - 1, y, 1, 1);
