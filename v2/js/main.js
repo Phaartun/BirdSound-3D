@@ -35,6 +35,7 @@
   const playPauseIcon = document.getElementById('playPauseIcon');
   const seekSlider = document.getElementById('seekSlider');
   const fileTimeVal = document.getElementById('fileTimeVal');
+  const identifyAudioBarBtn = document.getElementById('identifyAudioBarBtn');
   const stopAudioBarBtn = document.getElementById('stopAudioBarBtn');
 
   const hpSlider = document.getElementById('hpSlider');
@@ -43,10 +44,10 @@
   const lpVal = document.getElementById('lpVal');
   const micGainSlider = document.getElementById('micGainSlider');
   const micGainVal = document.getElementById('micGainVal');
-  const toggleFilteredRec = document.getElementById('toggleFilteredRec');
+  const filterModeBadge = document.getElementById('filterModeBadge');
+  const noiseReductionBtn = document.getElementById('noiseReductionBtn');
+  const voiceFilterBtn = document.getElementById('voiceFilterBtn');
   const toggleAutoIdentify = document.getElementById('toggleAutoIdentify');
-  const antiMotoBtn = document.getElementById('antiMotoBtn');
-  const resetFilterBtn = document.getElementById('resetFilterBtn');
   const threshSlider = document.getElementById('threshSlider');
   const threshVal = document.getElementById('threshVal');
   const autoThreshBtn = document.getElementById('autoThreshBtn');
@@ -110,10 +111,11 @@
     demoPreset: 'sabia',
     highPassHz: 300,
     lowPassHz: 10000,
-    micGain: 2.2,
-    recordFiltered: true,
+    micGain: 1.6,
+    noiseReduction: true,
+    voiceFilter: false,
     autoIdentify: true,
-    threshold: 0.08,
+    threshold: 0.14,
     autoThreshold: true,
     ampHistory: [],
     noiseFloor: 0.02,
@@ -178,7 +180,14 @@
     hpVal.textContent = `${state.highPassHz} Hz`;
     lpSlider.value = String(state.lowPassHz);
     lpVal.textContent = `${state.lowPassHz} Hz`;
-    spec2D.setFilterLabel(state.highPassHz, state.lowPassHz);
+    const bounds = audio ? audio.getEffectiveBounds() : { effHp: state.highPassHz, effLp: state.lowPassHz };
+    spec2D.setFilterLabel(bounds.effHp, bounds.effLp);
+    if (filterModeBadge) {
+      const parts = [];
+      if (state.noiseReduction) parts.push('Ruído');
+      if (state.voiceFilter) parts.push('Voz');
+      filterModeBadge.textContent = parts.length ? `${parts.join(' + ')} (${bounds.effHp} Hz)` : 'Manual';
+    }
   }
 
   function syncPresetChips(presetId) {
@@ -188,12 +197,13 @@
   }
 
   // --- Initialize Modules ---
+  let audio = null;
   const spec2D = NS.createSpectrogram2D(specCanvas, specHud, specTonalityVal, specFilterRange);
   const renderer = NS.createRenderer3D(canvas, state);
   renderer.bindCameraControls(() => drawer.classList.remove('open'));
   NS.initPWA(installAppBtn, showToast);
 
-  const audio = NS.createAudioEngine(state, {
+  audio = NS.createAudioEngine(state, {
     showToast,
     onSourcesStopped() {
       demoBtn.classList.remove('active');
@@ -203,11 +213,13 @@
     },
     onMicStarted() {
       audioBar.classList.remove('visible');
+      identifyAudioBarBtn.style.display = 'none';
       micBtn.classList.add('active');
       resetSessionTimeline();
       state.ampHistory = [];
+      const b = audio.getEffectiveBounds();
       speciesNameEl.textContent = 'Microfone ao vivo (Campo)';
-      speciesSciEl.textContent = `Banda ${state.highPassHz}–${(state.lowPassHz / 1000).toFixed(1)} kHz · ganho ${state.micGain.toFixed(1)}×`;
+      speciesSciEl.textContent = `Banda ${b.effHp}–${(b.effLp / 1000).toFixed(1)} kHz · ${state.noiseReduction ? 'Redução de Ruídos ativa' : 'Modo manual'}`;
       setMode('mic', 'MICROFONE AO VIVO');
       showToast('Microfone ativo — cante ou grave pássaros para ver o 3D na hora.');
     },
@@ -222,6 +234,7 @@
     },
     onDemoStarted(presetId) {
       audioBar.classList.remove('visible');
+      identifyAudioBarBtn.style.display = 'none';
       demoBtn.classList.add('active');
       demoLabel.textContent = 'Parar';
       syncPresetChips(presetId);
@@ -286,7 +299,44 @@
     }
   );
 
+  const fieldDiary = NS.createFieldDiary(
+    {
+      mapCanvas: document.getElementById('mapCanvas'),
+      mapZoomInBtn: document.getElementById('mapZoomInBtn'),
+      mapZoomOutBtn: document.getElementById('mapZoomOutBtn'),
+      mapLocateBtn: document.getElementById('mapLocateBtn'),
+      diarySpeciesInput: document.getElementById('diarySpeciesInput'),
+      diaryNotesInput: document.getElementById('diaryNotesInput'),
+      diaryAddBtn: document.getElementById('diaryAddBtn'),
+      diaryExportBtn: document.getElementById('diaryExportBtn'),
+      diaryCount: document.getElementById('diaryCount'),
+      diaryList: document.getElementById('diaryList'),
+    },
+    {
+      showToast,
+      getCurrentSpecies: () => ({
+        name: speciesNameEl.textContent,
+        sci: speciesSciEl.textContent.split('·')[0].trim(),
+      }),
+      getCurrentFreq: () => state.currentFreq,
+      onPlayTakeId(takeId) {
+        const found = state.takes.find((x) => x.id === takeId);
+        if (found) {
+          audio.loadAudioUrl(found.url, found.name, `Gravação de campo · ${found.sub}`, {
+            badgeLabel: 'GRAVAÇÃO DE CAMPO',
+          });
+          activeAudioRecord = found;
+          identifyAudioBarBtn.style.display = 'inline-flex';
+          drawer.classList.remove('open');
+        } else {
+          showToast('Gravação não encontrada nesta sessão.');
+        }
+      },
+    }
+  );
+
   // --- Automatic Bird Identification Top-3 Modal ---
+  let activeAudioRecord = null;
   let activeIdentifyTake = null;
   let activeIdentifyAnalysis = null;
 
@@ -362,11 +412,13 @@
         if (c.species) selectSpeciesContext(c.species);
         speciesNameEl.textContent = c.name;
         speciesSciEl.textContent = c.sci ? `${c.sci} · confirmado na gravação` : 'Espécie confirmada';
-        if (activeIdentifyTake) {
+        if (activeIdentifyTake && activeIdentifyTake.id && state.takes.some((t) => t.id === activeIdentifyTake.id)) {
           await audio.renameTake(activeIdentifyTake.id, c.name, `${activeIdentifyTake.sub} · ${c.sci || 'Confirmado'}`);
         }
+        const medianHz = activeIdentifyAnalysis && activeIdentifyAnalysis.features ? activeIdentifyAnalysis.features.medianHz : state.currentFreq;
+        fieldDiary.logIdentifiedSpecies(c.name, c.sci, activeIdentifyTake ? activeIdentifyTake.id : null, medianHz);
         identifyModal.classList.remove('open');
-        showToast(`Identificação confirmada: ${c.name}!`);
+        showToast(`Confirmado e salvo no Diário/Mapa: ${c.name}!`);
       });
     });
 
@@ -394,9 +446,10 @@
 
     try {
       const ctx = audio.ensureAudioContext();
+      const bounds = audio.getEffectiveBounds();
       const analysis = await NS.BirdIdentifier.analyzeRecordingOffline(record.blob, ctx, {
-        hpHz: state.highPassHz,
-        lpHz: state.lowPassHz,
+        hpHz: bounds.effHp,
+        lpHz: bounds.effLp,
       });
       activeIdentifyAnalysis = analysis;
       const f = analysis.features;
@@ -663,7 +716,15 @@
   stopAudioBarBtn.addEventListener('click', () => {
     audio.stopAllSources();
     audioBar.classList.remove('visible');
+    identifyAudioBarBtn.style.display = 'none';
+    activeAudioRecord = null;
     setMode('idle_preview', 'PRÉVIA GENERATIVA (SEM ÁUDIO)');
+  });
+
+  identifyAudioBarBtn.addEventListener('click', () => {
+    if (activeAudioRecord && activeAudioRecord.blob) {
+      openIdentifierForTake(activeAudioRecord);
+    }
   });
 
   document.querySelectorAll('[data-preset]').forEach((btn) => {
@@ -679,10 +740,21 @@
     if (!file) return;
     const url = URL.createObjectURL(file);
     const cleanName = file.name.replace(/\.[^/.]+$/, '');
+    activeAudioRecord = {
+      id: 'import_' + Date.now(),
+      name: cleanName,
+      sub: 'Áudio importado',
+      url,
+      blob: file,
+    };
+    identifyAudioBarBtn.style.display = 'inline-flex';
     audio.loadAudioUrl(url, cleanName, 'Áudio importado · arraste para girar 3D', {
       badgeLabel: 'ÁUDIO IMPORTADO',
     });
     drawer.classList.remove('open');
+    if (state.autoIdentify) {
+      openIdentifierForTake(activeAudioRecord);
+    }
   }
 
   pickAudioBtn.addEventListener('click', () => audioFileInput.click());
@@ -709,10 +781,10 @@
     dragDepth = 0;
     dropOverlay.classList.remove('visible');
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file && (file.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|webm|flac)$/i.test(file.name))) {
+    if (file && (file.type.startsWith('audio/') || file.type === 'video/mp4' || /\.(mp3|wav|ogg|m4a|mp4|opus|aac|webm|flac)$/i.test(file.name))) {
       loadLocalAudioFile(file);
     } else if (file) {
-      showToast('Arraste um arquivo de áudio (.mp3, .wav, .ogg, .m4a).');
+      showToast('Arraste um arquivo de áudio (.mp3, .mp4, .wav, .ogg, .m4a, .opus).');
     }
   });
 
@@ -751,6 +823,9 @@
       document.querySelectorAll('.tab-panel').forEach((p) => {
         p.style.display = p.id === `tab-${tab}` ? 'block' : 'none';
       });
+      if (tab === 'diary') {
+        fieldDiary.drawMap();
+      }
     });
   });
 
@@ -778,13 +853,27 @@
     micGainVal.textContent = `${val.toFixed(1)}×`;
   });
 
-  toggleFilteredRec.addEventListener('click', () => {
-    state.recordFiltered = !state.recordFiltered;
-    toggleFilteredRec.classList.toggle('on', state.recordFiltered);
+  noiseReductionBtn.addEventListener('click', () => {
+    audio.setNoiseReduction(!state.noiseReduction);
+    noiseReductionBtn.classList.toggle('on', state.noiseReduction);
+    state.ampHistory = [];
+    syncFilterUI();
     showToast(
-      state.recordFiltered
-        ? 'Gravação com filtro corta-vento (24 dB) e compressor ativada.'
-        : 'Gravação em modo áudio bruto do microfone.'
+      state.noiseReduction
+        ? 'Redução de Ruídos ativada (corta vento, trânsito, motos e chiado de cachoeira).'
+        : 'Redução de Ruídos desativada (áudio livre / filtros manuais).'
+    );
+  });
+
+  voiceFilterBtn.addEventListener('click', () => {
+    audio.setVoiceFilter(!state.voiceFilter);
+    voiceFilterBtn.classList.toggle('on', state.voiceFilter);
+    state.ampHistory = [];
+    syncFilterUI();
+    showToast(
+      state.voiceFilter
+        ? 'Filtro de Voz Humana ativado (atenua conversas e destaca cantos de aves).'
+        : 'Filtro de Voz Humana desativado.'
     );
   });
 
@@ -793,33 +882,9 @@
     toggleAutoIdentify.classList.toggle('on', state.autoIdentify);
     showToast(
       state.autoIdentify
-        ? 'Reconhecimento automático (Top 3 espécies) ativado ao parar gravação.'
-        : 'Reconhecimento automático pausado (use "Identificar" em Gravações).'
+        ? 'Reconhecimento automático (Top 3 espécies) ativado.'
+        : 'Reconhecimento automático pausado (use o botão Identificar).'
     );
-  });
-
-  antiMotoBtn.addEventListener('click', () => {
-    audio.setHighPass(1100);
-    audio.setLowPass(9500);
-    audio.setMicGain(3.0);
-    micGainSlider.value = '3.0';
-    micGainVal.textContent = '3.0×';
-    state.ampHistory = [];
-    syncFilterUI();
-    antiMotoBtn.classList.add('on');
-    showToast('Modo Anti-Moto ativado (corte 1.1 kHz + ganho 3.0× para isolar aves).');
-  });
-
-  resetFilterBtn.addEventListener('click', () => {
-    audio.setHighPass(300);
-    audio.setLowPass(10000);
-    audio.setMicGain(2.2);
-    micGainSlider.value = '2.2';
-    micGainVal.textContent = '2.2×';
-    state.ampHistory = [];
-    syncFilterUI();
-    antiMotoBtn.classList.remove('on');
-    showToast('Filtro restaurado para padrão (300 Hz – 10 kHz).');
   });
 
   threshSlider.addEventListener('input', () => {

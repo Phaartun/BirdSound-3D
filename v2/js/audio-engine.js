@@ -84,10 +84,13 @@
     let audioCtx = null;
     let analyser = null;
     let highPass1 = null;
-    let highPass2 = null; // 2-stage steeper 24 dB/oct wind-cut filter!
-    let lowPass = null;
-    let compressor = null; // Lifts distant bird songs while preventing clipping!
-    let recordDest = null; // MediaStreamDestination capturing clean filtered audio!
+    let highPass2 = null; // Cascaded 24 dB/oct wind/traffic/moto cut
+    let voiceNotch = null; // Dedicated human voice formant rejection filter
+    let voiceDip = null; // Secondary human vocal presence dip
+    let lowPass = null; // Cuts electronic white-noise hiss
+    let noiseGateGain = null; // Adaptive noise gate eliminating "cachoeira" waterfall hiss!
+    let safetyLimiter = null; // Gentle anti-clipping limiter (NO low-level noise pumping!)
+    let recordDest = null;
     let micGain = null;
     let micStream = null;
     let micSource = null;
@@ -103,52 +106,102 @@
     let pendingFallbackUrl = null;
     let pendingFallbackSpecies = null;
 
+    // Adaptive noise-gate state (tracks ambient waterfall hiss smoothly)
+    let gateNoiseFloor = 0.035;
+    let gateHoldUntil = 0;
+    let gateCurrentGain = 1.0;
+
+    function applyFilterSettings() {
+      // Effective High-Pass combines user slider + Unified Noise Reduction + Human Voice Isolation
+      let effHp = state.highPassHz;
+      if (state.noiseReduction) effHp = Math.max(effHp, 950);
+      if (state.voiceFilter) effHp = Math.max(effHp, 1450);
+
+      let effLp = state.lowPassHz;
+      if (state.noiseReduction) effLp = Math.min(effLp, 8800);
+
+      if (highPass1) highPass1.frequency.value = effHp;
+      if (highPass2) highPass2.frequency.value = effHp;
+      if (lowPass) lowPass.frequency.value = effLp;
+
+      // Dedicated Human Voice Filter: attenuates vocal formants (450–2300 Hz) while leaving bird whistles clear
+      if (voiceNotch) {
+        voiceNotch.type = state.voiceFilter ? 'notch' : 'allpass';
+        voiceNotch.frequency.value = 1050;
+        voiceNotch.Q.value = 1.1;
+      }
+      if (voiceDip) {
+        voiceDip.type = 'peaking';
+        voiceDip.frequency.value = 2050;
+        voiceDip.Q.value = 1.4;
+        voiceDip.gain.value = state.voiceFilter ? -7.5 : 0;
+      }
+
+      if (!state.noiseReduction && !state.voiceFilter && noiseGateGain && audioCtx) {
+        gateCurrentGain = 1.0;
+        noiseGateGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.03);
+      }
+
+      return { effHp, effLp };
+    }
+
     function ensureAudioContext() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC();
 
-        // Cascaded 24 dB/oct High-Pass filter for much stronger outdoor wind & rumble removal
+        // 1. Cascaded 24 dB/oct High-Pass (wind, motorcycles, cars, rumble)
         highPass1 = audioCtx.createBiquadFilter();
         highPass1.type = 'highpass';
-        highPass1.frequency.value = state.highPassHz;
         highPass1.Q.value = 0.707;
 
         highPass2 = audioCtx.createBiquadFilter();
         highPass2.type = 'highpass';
-        highPass2.frequency.value = state.highPassHz;
         highPass2.Q.value = 0.707;
 
+        // 2. Dedicated Human Voice Filter stages
+        voiceNotch = audioCtx.createBiquadFilter();
+        voiceDip = audioCtx.createBiquadFilter();
+
+        // 3. Low-Pass (electronic hiss / ultrasonic static)
         lowPass = audioCtx.createBiquadFilter();
         lowPass.type = 'lowpass';
-        lowPass.frequency.value = state.lowPassHz;
         lowPass.Q.value = 0.707;
 
-        // Gentle field dynamics compressor: lifts distant quiet bird calls & avoids clipping
-        compressor = audioCtx.createDynamicsCompressor();
-        compressor.threshold.value = -24;
-        compressor.knee.value = 18;
-        compressor.ratio.value = 3.5;
-        compressor.attack.value = 0.005;
-        compressor.release.value = 0.14;
+        // 4. Adaptive Noise Gate (crushes waterfall/white-noise hiss between bird calls!)
+        noiseGateGain = audioCtx.createGain();
+        noiseGateGain.gain.value = 1.0;
 
+        // 5. Gentle peak safety limiter (threshold -6 dB: prevents clipping WITHOUT pumping background hiss!)
+        safetyLimiter = audioCtx.createDynamicsCompressor();
+        safetyLimiter.threshold.value = -6;
+        safetyLimiter.knee.value = 8;
+        safetyLimiter.ratio.value = 4.0;
+        safetyLimiter.attack.value = 0.003;
+        safetyLimiter.release.value = 0.12;
+
+        // 6. Analyser (reads clean post-filter spectrum before gate so gate knows when a bird sings!)
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 2048;
         analyser.smoothingTimeConstant = 0.55;
 
-        // Clean filtered recording destination (captures wind-cut, boosted field audio!)
         if (typeof audioCtx.createMediaStreamDestination === 'function') {
           recordDest = audioCtx.createMediaStreamDestination();
         }
 
-        // Signal chain: sources -> highPass1 -> highPass2 -> lowPass -> compressor -> analyser
+        // Chain: source -> hp1 -> hp2 -> voiceNotch -> voiceDip -> lowPass -> analyser -> noiseGateGain -> safetyLimiter -> recordDest
         highPass1.connect(highPass2);
-        highPass2.connect(lowPass);
-        lowPass.connect(compressor);
-        compressor.connect(analyser);
+        highPass2.connect(voiceNotch);
+        voiceNotch.connect(voiceDip);
+        voiceDip.connect(lowPass);
+        lowPass.connect(analyser);
+        lowPass.connect(noiseGateGain);
+        noiseGateGain.connect(safetyLimiter);
         if (recordDest) {
-          compressor.connect(recordDest);
+          safetyLimiter.connect(recordDest);
         }
+
+        applyFilterSettings();
 
         freqData = new Uint8Array(analyser.frequencyBinCount);
         timeData = new Uint8Array(analyser.fftSize);
@@ -161,13 +214,23 @@
 
     function setHighPass(hz) {
       state.highPassHz = hz;
-      if (highPass1) highPass1.frequency.value = hz;
-      if (highPass2) highPass2.frequency.value = hz;
+      return applyFilterSettings();
     }
 
     function setLowPass(hz) {
       state.lowPassHz = hz;
-      if (lowPass) lowPass.frequency.value = hz;
+      return applyFilterSettings();
+    }
+
+    function setNoiseReduction(enabled) {
+      state.noiseReduction = !!enabled;
+      gateNoiseFloor = 0.035;
+      return applyFilterSettings();
+    }
+
+    function setVoiceFilter(enabled) {
+      state.voiceFilter = !!enabled;
+      return applyFilterSettings();
     }
 
     function setMicGain(val) {
@@ -200,8 +263,14 @@
         fileAudioEl.pause();
       }
 
-      try { analyser && analyser.disconnect(); } catch (_) {}
+      try { safetyLimiter && safetyLimiter.disconnect(audioCtx.destination); } catch (_) {}
       hooks.onSourcesStopped();
+    }
+
+    function connectSpeakers() {
+      if (!safetyLimiter || !audioCtx) return;
+      try { safetyLimiter.disconnect(audioCtx.destination); } catch (_) {}
+      safetyLimiter.connect(audioCtx.destination);
     }
 
     async function startMic() {
@@ -214,7 +283,7 @@
       }
 
       try {
-        // Request clean 48 kHz field audio without voice-only noise suppression (which erases bird songs!)
+        // Use gentle raw capture + our dedicated bioacoustic DSP noise gate (avoids harsh phone voice-codec distortion)
         try {
           micStream = await navigator.mediaDevices.getUserMedia({
             audio: {
@@ -237,7 +306,8 @@
         micGain.gain.value = state.micGain;
         micSource.connect(micGain);
         micGain.connect(highPass1);
-        // Do NOT connect analyser to speakers in mic mode to prevent feedback loop
+        gateNoiseFloor = 0.035;
+        // Do NOT connect speakers in mic mode (prevents feedback loop)
 
         hooks.onMicStarted();
         return true;
@@ -276,9 +346,9 @@
         recordedChunks = [];
         recPeakHz = 0;
 
-        // Record the wind-filtered, boosted, compressed stream when enabled (much cleaner outdoors!)
-        const streamToRecord =
-          state.recordFiltered && recordDest && recordDest.stream ? recordDest.stream : micStream;
+        // Record the noise-reduced, gated, wind/voice-filtered stream when Redução de Ruídos or Filtrar Voz is ON
+        const useProcessed = (state.noiseReduction || state.voiceFilter) && recordDest && recordDest.stream;
+        const streamToRecord = useProcessed ? recordDest.stream : micStream;
 
         const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(
           (m) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)
@@ -325,8 +395,8 @@
         state.recording = true;
         hooks.onRecordingState(true);
         hooks.showToast(
-          state.recordFiltered
-            ? 'Gravando áudio limpo (corta-vento 24dB + compressor)...'
+          useProcessed
+            ? 'Gravando com Redução de Ruídos ativa (sem chiado de cachoeira)...'
             : 'Gravando áudio bruto do microfone...'
         );
       } catch (err) {
@@ -348,7 +418,7 @@
       stopAllSources();
       const targetPreset = presetId || state.demoPreset || 'sabia';
       state.demoPreset = targetPreset;
-      analyser.connect(audioCtx.destination);
+      connectSpeakers();
       hooks.onDemoStarted(targetPreset);
 
       const trigger = () => {
@@ -363,6 +433,7 @@
     function loadAudioUrl(url, title, subtitle, options = {}) {
       ensureAudioContext();
       stopAllSources();
+      gateNoiseFloor = 0.035;
 
       pendingFallbackUrl = options.fallbackUrl || null;
       pendingFallbackSpecies = options.fallbackSynthSpecies || null;
@@ -407,7 +478,7 @@
       }
 
       fileAudioEl.src = url;
-      analyser.connect(audioCtx.destination);
+      connectSpeakers();
       hooks.onFileLoaded(title, subtitle, options.badgeLabel || 'REPRODUZINDO ÁUDIO');
 
       fileAudioEl
@@ -461,7 +532,7 @@
       if (!fileAudioEl) return;
       ensureAudioContext();
       if (fileAudioEl.paused) {
-        try { analyser.connect(audioCtx.destination); } catch (_) {}
+        connectSpeakers();
         fileAudioEl.play().then(() => hooks.onPlayState(true)).catch(() => {});
       } else {
         fileAudioEl.pause();
@@ -486,6 +557,15 @@
       }
     }
 
+    function getEffectiveBounds() {
+      let effHp = state.highPassHz;
+      if (state.noiseReduction) effHp = Math.max(effHp, 950);
+      if (state.voiceFilter) effHp = Math.max(effHp, 1450);
+      let effLp = state.lowPassHz;
+      if (state.noiseReduction) effLp = Math.min(effLp, 8800);
+      return { effHp, effLp };
+    }
+
     function sampleAudio() {
       const isLiveAudio =
         analyser &&
@@ -497,10 +577,11 @@
         analyser.getByteFrequencyData(freqData);
         analyser.getByteTimeDomainData(timeData);
 
+        const { effHp, effLp } = getEffectiveBounds();
         const nyquist = audioCtx.sampleRate / 2;
         const binHz = nyquist / freqData.length;
-        const minBin = Math.max(1, Math.floor(state.highPassHz / binHz));
-        const maxBin = Math.min(freqData.length - 1, Math.floor(Math.min(11500, state.lowPassHz * 1.1) / binHz));
+        const minBin = Math.max(1, Math.floor(effHp / binHz));
+        const maxBin = Math.min(freqData.length - 1, Math.floor(Math.min(11500, effLp * 1.05) / binHz));
 
         let maxVal = 0;
         let maxIdx = minBin;
@@ -524,18 +605,6 @@
           binCount++;
         }
 
-        // Band-focused amplitude (ignores low-frequency motorcycle/wind rumble below highPassHz!)
-        let sumSq = 0;
-        for (let i = 0; i < timeData.length; i++) {
-          const v = (timeData[i] - 128) / 128;
-          sumSq += v * v;
-        }
-        const tdAmp = Math.min(1, Math.sqrt(sumSq / timeData.length) * 3.2);
-        const bandPeakAmp = maxVal / 255;
-        const bandRmsAmp = binCount > 0 ? Math.sqrt(magSqSum / binCount) * 2.4 : 0;
-        const bandAmp = Math.min(1, bandPeakAmp * 0.65 + bandRmsAmp * 0.55);
-        const amp = state.mode === 'mic' ? Math.min(1, Math.max(bandAmp, tdAmp * 0.45)) : Math.min(1, Math.max(tdAmp, bandAmp * 0.85));
-
         const domFreq = maxIdx * binHz;
         const centroidHz = magSum > 0 ? weightedFreqSum / magSum : 0;
 
@@ -553,6 +622,44 @@
         const avgVal = binCount > 0 ? magSum / binCount : 0;
         const tonality = maxVal > 12 ? Math.min(100, Math.round(((maxVal - avgVal) / Math.max(1, maxVal)) * 100)) : 0;
 
+        // Clean band-focused amplitude (preserves full 0..1 dynamic range without 0.8500 cap or low-band rumble bleed!)
+        const bandPeak = maxVal / 255;
+        const bandRms = binCount > 0 ? Math.sqrt(magSqSum / binCount) : 0;
+        const prominence = Math.max(0, (maxVal - avgVal) / 255);
+        const rawAmp = Math.min(1, prominence * 0.72 + bandRms * 0.95 + bandPeak * 0.22);
+
+        // Adaptive Bioacoustic Noise Gate (eliminates "cachoeira" waterfall hiss during pauses!)
+        if (noiseGateGain && audioCtx && state.mode !== 'demo') {
+          if (state.noiseReduction || state.voiceFilter) {
+            // Slowly track steady ambient floor (waterfall hiss / wind / room tone)
+            if (bandRms < gateNoiseFloor) {
+              gateNoiseFloor = gateNoiseFloor * 0.92 + bandRms * 0.08;
+            } else {
+              gateNoiseFloor = gateNoiseFloor * 0.996 + bandRms * 0.004;
+            }
+
+            const minTonality = state.voiceFilter ? 58 : 42;
+            const birdActive =
+              prominence > Math.max(0.11, gateNoiseFloor * 1.45) &&
+              tonality >= minTonality &&
+              domFreq >= effHp;
+
+            const nowMs = performance.now();
+            if (birdActive) {
+              gateHoldUntil = nowMs + 190;
+            }
+            const targetGain = nowMs <= gateHoldUntil ? 1.0 : 0.06; // -24 dB hiss suppression during silence
+            const tau = targetGain > gateCurrentGain ? 0.012 : 0.14;
+            gateCurrentGain = targetGain;
+            noiseGateGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, tau);
+          } else {
+            gateCurrentGain = 1.0;
+            noiseGateGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.03);
+          }
+        }
+
+        const amp = state.noiseReduction && gateCurrentGain < 0.2 && state.mode !== 'demo' ? rawAmp * 0.25 : rawAmp;
+
         if (state.recording && amp >= state.threshold && domFreq > 300) {
           recPeakHz = recPeakHz === 0 ? domFreq : recPeakHz * 0.85 + domFreq * 0.15;
         }
@@ -565,6 +672,7 @@
           tonality,
           freqData,
           sampleRate: audioCtx.sampleRate,
+          gateOpen: gateCurrentGain > 0.5,
         };
       }
 
@@ -582,6 +690,7 @@
           tonality: phrase > 0.25 ? 78 : 20,
           freqData: null,
           sampleRate: 48000,
+          gateOpen: true,
         };
       }
 
@@ -593,6 +702,7 @@
         tonality: 0,
         freqData: null,
         sampleRate: 48000,
+        gateOpen: false,
       };
     }
 
@@ -600,6 +710,9 @@
       ensureAudioContext,
       setHighPass,
       setLowPass,
+      setNoiseReduction,
+      setVoiceFilter,
+      getEffectiveBounds,
       setMicGain,
       stopAllSources,
       startMic,
