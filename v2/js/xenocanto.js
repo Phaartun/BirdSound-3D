@@ -62,6 +62,14 @@
       els.xcFilterQuality.classList.toggle('on', xcOnlyAB);
     });
 
+    function isRealBirdAudioTitle(title) {
+      const t = String(title || '');
+      // Exclude spoken Wikipedia articles, Lingua Libre human pronunciations, and non-bird clips
+      if (/^File:(En|Nl|De|Fr|Es|Pt|It|Ru|Pl|Sv|Ja|Zh|Uk|Ar|LL-Q\d+)-/i.test(t)) return false;
+      if (/\b(spoken|pronunciation|wikipedia|audiobook|interview|speech)\b/i.test(t)) return false;
+      return true;
+    }
+
     function parseSpeciesFromTitle(cleanTitle) {
       // Extract clean bird name & scientific guess from Wikimedia / XC filenames
       const withoutXc = cleanTitle.replace(/\bXC\d+\b/gi, '').replace(/\([^)]*\)/g, '').trim();
@@ -193,7 +201,8 @@
         const resp = await fetch(searchUrl);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
-        const hits = (data && data.query && data.query.search) || [];
+        const rawHits = (data && data.query && data.query.search) || [];
+        const hits = rawHits.filter((h) => isRealBirdAudioTitle(h.title));
         if (hits.length === 0) {
           els.xcStatus.textContent =
             'Nenhum áudio encontrado na Busca Livre. Tente o nome científico (ex.: Turdus rufiventris) ou a aba Xeno-canto API v3.';
@@ -285,14 +294,18 @@
                 try {
                   const sUrl =
                     'https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6' +
-                    `&srsearch=${encodeURIComponent(`${sci} filetype:audio`)}&srlimit=3&format=json&origin=*`;
+                    `&srsearch=${encodeURIComponent(`${sci} filetype:audio`)}&srlimit=10&format=json&origin=*`;
                   const r = await fetch(sUrl);
                   const d = await r.json();
-                  const hit = d && d.query && d.query.search && d.query.search[0];
-                  if (!hit) throw new Error('Sem gravação CC direta no Commons (tente XC ↗)');
+                  const raw = (d && d.query && d.query.search) || [];
+                  const birdHits = raw.filter((h) => isRealBirdAudioTitle(h.title));
+                  // Prefer Xeno-canto (XC) or explicit song/call recordings
+                  const hit =
+                    birdHits.find((h) => /\bXC\d{3,}\b|song|call|canto|sound/i.test(h.title)) || birdHits[0];
+                  if (!hit) throw new Error('Sem canto real disponível no Commons para esta ave (tente XC ↗)');
                   const resolved = await NS.resolveCommonsAudioUrl(hit.title);
                   if (!resolved || !resolved.primaryUrl) throw new Error('URL indisponível');
-                  hooks.onPlayRemoteAudio(resolved.primaryUrl, `${name} (${sci})`, 'Acervo Global CC', {
+                  hooks.onPlayRemoteAudio(resolved.primaryUrl, `${name} (${sci})`, 'Acervo Global CC (Canto Real)', {
                     fallbackUrl: resolved.fallbackUrl !== resolved.primaryUrl ? resolved.fallbackUrl : null,
                     badgeLabel: 'CANTO REAL (CC)',
                   });
@@ -359,8 +372,8 @@
         const totalHits = data && data.query && data.query.searchinfo ? data.query.searchinfo.totalhits : null;
         const hits =
           openFeedFilter === 'global_xc'
-            ? rawHits.filter((h) => /\bXC\d{3,}\b/i.test(h.title))
-            : rawHits;
+            ? rawHits.filter((h) => /\bXC\d{3,}\b/i.test(h.title) && isRealBirdAudioTitle(h.title))
+            : rawHits.filter((h) => isRealBirdAudioTitle(h.title));
 
         if (rawHits.length === 0) {
           if (els.xcOpenStatus) {
