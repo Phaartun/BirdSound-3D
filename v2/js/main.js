@@ -687,6 +687,7 @@
             ${hasOnline && !offRec ? `<button class="btn" data-action="save-offline" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">${t('saveOffline')}</button>` : ''}
             ${offRec ? `<button class="btn" data-action="del-offline" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 8px; font-size:11px;">${t('deleteOffline')}</button>` : ''}
             <button class="btn" data-action="play-synth" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">${t('synthBtn')}</button>
+            <button class="btn" data-action="bird-map" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 8px; font-size:11px;">📊 Mapa Sonoro</button>
             <button class="btn" data-action="search-online" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 9px; font-size:11px;">${t('moreXcBtn')}</button>
             ${s.isCustom ? `<button class="btn" data-action="remove-custom" data-id="${NS.escapeHtml(s.id)}" style="padding:5px 7px; font-size:11px;" title="Remover da lista">✕</button>` : ''}
             <a class="btn" href="${NS.escapeHtml(xcUrl)}" target="_blank" rel="noopener" style="padding:5px 7px; font-size:11px; text-decoration:none;">XC ↗</a>
@@ -765,6 +766,13 @@
         renderSpeciesDB(speciesSearch.value);
         drawer.classList.remove('open');
         audio.startSynthDemo(sp.preset || sp.id);
+      });
+    });
+
+    speciesList.querySelectorAll('[data-action="bird-map"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sp = NS.getSpeciesById(btn.dataset.id);
+        openBirdCharacteristicMap(sp);
       });
     });
 
@@ -987,6 +995,108 @@
       NS.i18n.setLang(langSelect.value);
       renderSpeciesDB(speciesSearch.value);
     });
+  }
+
+  // 3D Geometry mode selector & FFT Spectrum overlay toggle
+  document.querySelectorAll('[data-v3d-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.visualMode = btn.dataset.v3dMode || 'spiral';
+      document.querySelectorAll('[data-v3d-mode]').forEach((b) => b.classList.toggle('on', b === btn));
+      state.nodes.length = 0;
+      renderer.seedInitialNodes();
+    });
+  });
+
+  const toggleFftCurve = document.getElementById('toggleFftCurve');
+  if (toggleFftCurve && spec2D.setFftOverlay) {
+    let fftOn = true;
+    toggleFftCurve.addEventListener('click', () => {
+      fftOn = !fftOn;
+      spec2D.setFftOverlay(fftOn);
+      toggleFftCurve.classList.toggle('on', fftOn);
+    });
+  }
+
+  // Bioacoustic Characteristic Map Modal ("Mapa Sonoro" of each bird)
+  const birdMapModal = document.getElementById('birdMapModal');
+  const closeBirdMapBtn = document.getElementById('closeBirdMapBtn');
+  if (closeBirdMapBtn && birdMapModal) {
+    closeBirdMapBtn.addEventListener('click', () => birdMapModal.classList.remove('open'));
+    birdMapModal.addEventListener('click', (e) => {
+      if (e.target === birdMapModal) birdMapModal.classList.remove('open');
+    });
+  }
+
+  function openBirdCharacteristicMap(sp) {
+    if (!sp || !birdMapModal) return;
+    const titleEl = document.getElementById('birdMapTitle');
+    const sciEl = document.getElementById('birdMapSci');
+    const detailsEl = document.getElementById('birdMapDetails');
+    const c = document.getElementById('birdMapCanvas');
+    if (titleEl) titleEl.textContent = `Mapa Sonoro · ${sp.name}`;
+    if (sciEl) sciEl.textContent = `${sp.sci} · Faixa: ${sp.bandLabel}`;
+    if (detailsEl) {
+      detailsEl.innerHTML = `<strong>Padrão bioacústico:</strong> ${NS.escapeHtml(sp.pattern)}<br/><strong>Janela de filtro recomendada:</strong> ${sp.hpRec} Hz – ${(sp.lpRec / 1000).toFixed(1)} kHz · <strong>Fonte:</strong> ${NS.escapeHtml(sp.source)}`;
+    }
+    if (c) {
+      const ctx = c.getContext('2d');
+      const W = c.width;
+      const H = c.height;
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(0, 0, W, H);
+
+      // Frequency gridlines (500 Hz .. 10 kHz)
+      const ticks = [500, 1000, 2000, 4000, 6000, 8000, 10000];
+      ctx.font = '10px ui-monospace, monospace';
+      ticks.forEach((hz) => {
+        const col = NS.freqToColor(hz);
+        const x = 18 + col.t * (W - 36);
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.beginPath();
+        ctx.moveTo(x, 14);
+        ctx.lineTo(x, H - 24);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(180,196,216,0.65)';
+        ctx.textAlign = 'center';
+        ctx.fillText(hz >= 1000 ? `${hz / 1000}k` : `${hz}`, x, H - 8);
+      });
+
+      // Active species spectral band highlight
+      const cMin = NS.freqToColor(sp.minHz);
+      const cMax = NS.freqToColor(sp.maxHz);
+      const x1 = 18 + cMin.t * (W - 36);
+      const x2 = 18 + cMax.t * (W - 36);
+      const grad = ctx.createLinearGradient(x1, 0, x2, 0);
+      grad.addColorStop(0, `hsla(${cMin.hue.toFixed(0)}, 90%, 55%, 0.28)`);
+      grad.addColorStop(1, `hsla(${cMax.hue.toFixed(0)}, 90%, 55%, 0.28)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x1, 20, Math.max(8, x2 - x1), H - 48);
+
+      // Characteristic acoustic contour curve across the species band
+      ctx.strokeStyle = '#38e4b6';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const midX = (x1 + x2) * 0.5;
+      for (let px = x1; px <= x2; px += 3) {
+        const u = (px - x1) / Math.max(1, x2 - x1);
+        const env = Math.sin(u * Math.PI);
+        const mod = 0.65 + 0.35 * Math.sin(u * Math.PI * 5);
+        const py = H - 30 - env * mod * (H - 65);
+        if (px === x1) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Peak marker
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(midX, 34, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Centro ~${Math.round((sp.minHz + sp.maxHz) / 2)} Hz`, midX, 24);
+    }
+    birdMapModal.classList.add('open');
   }
 
   hpSlider.addEventListener('input', () => {

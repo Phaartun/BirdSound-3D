@@ -239,21 +239,30 @@
         const resp = await fetch(url);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
-        const hits = (data && data.query && data.query.search) || [];
+        const rawHits = (data && data.query && data.query.search) || [];
         const totalHits = data && data.query && data.query.searchinfo ? data.query.searchinfo.totalhits : null;
+        const hits =
+          openFeedFilter === 'global_xc'
+            ? rawHits.filter((h) => /\bXC\d{3,}\b/i.test(h.title))
+            : rawHits;
 
-        if (hits.length === 0) {
+        if (rawHits.length === 0) {
           if (els.xcOpenStatus) {
             els.xcOpenStatus.textContent = 'Fim do acervo para este filtro.';
           }
         } else {
-          openFeedOffset += hits.length;
+          openFeedOffset += rawHits.length;
           openFeedLoadedOnce = true;
-          els.xcOpenFeed.insertAdjacentHTML('beforeend', buildCommonsCardsHtml(hits));
-          wireCommonsCardActions(els.xcOpenFeed);
+          if (hits.length > 0) {
+            els.xcOpenFeed.insertAdjacentHTML('beforeend', buildCommonsCardsHtml(hits));
+            wireCommonsCardActions(els.xcOpenFeed);
+          } else if (openFeedOffset < 100) {
+            openFeedLoading = false;
+            return loadOpenCatalog(false);
+          }
           if (els.xcOpenStatus) {
             const totalLabel = totalHits ? ` de ${totalHits.toLocaleString()} gravações` : '';
-            els.xcOpenStatus.textContent = `Mostrando ${openFeedOffset}${totalLabel} (toque em Só Ouvir ou Salvar Offline).`;
+            els.xcOpenStatus.textContent = `Acervo ativo (${openFeedOffset}${totalLabel} consultadas — toque em Só Ouvir ou Salvar Offline).`;
           }
         }
       } catch (err) {

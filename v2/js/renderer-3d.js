@@ -26,12 +26,33 @@
       const col = NS.freqToColor(domFreq);
       const t = state.sessionTime;
       const spread = state.spread;
+      const mode = state.visualMode || 'spiral';
 
-      const angle = t * 1.45 + col.t * Math.PI * 2.2;
-      const radial = (55 + amp * 190 + Math.sin(t * 2.1) * 28) * spread;
-      const x = Math.cos(angle) * radial + Math.sin(t * 3.7) * 22 * spread;
-      const y = (col.t - 0.5) * 230 * spread + Math.cos(t * 4.3) * 18 * amp * spread;
-      const z = Math.sin(angle) * radial + Math.cos(t * 2.9) * 28 * spread;
+      let x = 0;
+      let y = 0;
+      let z = 0;
+
+      if (mode === 'ring') {
+        // 360° Spectral Ring: radius encodes amplitude, vertical height encodes pitch
+        const angle = col.t * Math.PI * 4 + t * 0.85;
+        const radial = (70 + amp * 200) * spread;
+        x = Math.cos(angle) * radial;
+        z = Math.sin(angle) * radial;
+        y = (col.t - 0.5) * 240 * spread;
+      } else if (mode === 'wave') {
+        // 3D Temporal Wave Ribbon: sweeps smoothly across X while depth & height pulse with sound
+        const phase = t * 1.9;
+        x = Math.sin(phase * 0.65) * 195 * spread;
+        y = (col.t - 0.5) * 235 * spread + Math.cos(phase * 2.2) * 16 * amp * spread;
+        z = Math.cos(phase * 1.15) * (60 + amp * 165) * spread;
+      } else {
+        // Classic Bioacoustic Spiral
+        const angle = t * 1.45 + col.t * Math.PI * 2.2;
+        const radial = (55 + amp * 190 + Math.sin(t * 2.1) * 28) * spread;
+        x = Math.cos(angle) * radial + Math.sin(t * 3.7) * 22 * spread;
+        y = (col.t - 0.5) * 230 * spread + Math.cos(t * 4.3) * 18 * amp * spread;
+        z = Math.sin(angle) * radial + Math.cos(t * 2.9) * 28 * spread;
+      }
 
       state.nodes.push({
         x,
@@ -89,6 +110,29 @@
       grad.addColorStop(1, 'rgba(3, 4, 6, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, viewW, viewH);
+
+      // Subtle 3D frequency altitude rings (1 kHz, 3 kHz, 6 kHz) for pitch orientation
+      const ringRadius = 155 * state.spread;
+      [1000, 3000, 6000].forEach((hz) => {
+        const col = NS.freqToColor(hz);
+        const ry = (col.t - 0.5) * 230 * state.spread;
+        ctx.strokeStyle = `hsla(${col.hue.toFixed(0)}, 65%, 55%, 0.08)`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        let started = false;
+        for (let s = 0; s <= 24; s++) {
+          const a = (s / 24) * Math.PI * 2;
+          const rp = project(Math.cos(a) * ringRadius, ry, Math.sin(a) * ringRadius);
+          if (!rp) continue;
+          if (!started) {
+            ctx.moveTo(rp.sx, rp.sy);
+            started = true;
+          } else {
+            ctx.lineTo(rp.sx, rp.sy);
+          }
+        }
+        ctx.stroke();
+      });
 
       const projected = [];
       for (let i = 0; i < state.nodes.length; i++) {
@@ -150,6 +194,15 @@
         ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.96).toFixed(3)})`;
         const core = Math.max(1.5, size * 0.42);
         ctx.fillRect(p.sx - core * 0.5, p.sy - core * 0.5, core, core);
+
+        // Harmonic aura on the newest active bird note
+        if (idx === state.nodes.length - 1 && alpha > 0.5) {
+          ctx.strokeStyle = `hsla(${n.hue.toFixed(0)}, 95%, 72%, ${(alpha * 0.45).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, size * (1.8 + n.amp * 1.4), 0, Math.PI * 2);
+          ctx.stroke();
+        }
 
         if (state.showLabels && (isRecent || idx % 9 === 0) && alpha > 0.28) {
           const fontSize = Math.max(8, Math.min(11, Math.round(9.5 * p.scale * 0.85)));
