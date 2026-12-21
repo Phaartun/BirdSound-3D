@@ -56,7 +56,6 @@
       if (tileCache.has(key)) return tileCache.get(key);
 
       const img = new Image();
-      img.crossOrigin = 'anonymous';
       const entry = { img, loaded: false, failed: false };
       img.onload = () => {
         entry.loaded = true;
@@ -65,8 +64,8 @@
       img.onerror = () => {
         entry.failed = true;
       };
-      // CartoDB Dark Matter tiles match BioSound 3D obsidian theme
-      img.src = `https://a.basemaps.cartocdn.com/dark_all/${z}/${wrapX}/${ty}.png`;
+      // Keyless OpenStreetMap tiles (styled dark on canvas, zero API key required)
+      img.src = `https://tile.openstreetmap.org/${z}/${wrapX}/${ty}.png`;
       tileCache.set(key, entry);
       return entry;
     }
@@ -104,6 +103,11 @@
         ctx.stroke();
       }
 
+      // Render keyless OSM tiles in BioSound dark theme without tinting pins/HUD
+      ctx.save();
+      if ('filter' in ctx) {
+        ctx.filter = 'invert(92%) hue-rotate(180deg) saturate(0.75) brightness(0.86) contrast(1.08)';
+      }
       for (let tx = startTileX; tx <= endTileX; tx++) {
         for (let ty = startTileY; ty <= endTileY; ty++) {
           const tile = getTile(mapState.zoom, tx, ty);
@@ -114,6 +118,7 @@
           }
         }
       }
+      ctx.restore();
 
       // Draw user GPS dot if available
       if (mapState.userGps) {
@@ -172,14 +177,19 @@
         }
       }
 
-      // Coordinates watermark
+      // Coordinates & OSM attribution bar
+      ctx.fillStyle = 'rgba(7, 11, 18, 0.72)';
+      ctx.fillRect(0, H - 18, W, 18);
       ctx.font = '9px ui-monospace, monospace';
-      ctx.fillStyle = 'rgba(220, 232, 245, 0.6)';
+      ctx.fillStyle = 'rgba(220, 232, 245, 0.78)';
       ctx.fillText(
         `${mapState.lat.toFixed(4)}, ${mapState.lon.toFixed(4)} · z${mapState.zoom} · ${entries.filter((x) => typeof x.lat === 'number').length} pinos`,
         8,
-        H - 7
+        H - 6
       );
+      const attr = '© OpenStreetMap';
+      ctx.fillStyle = 'rgba(180, 200, 220, 0.65)';
+      ctx.fillText(attr, W - ctx.measureText(attr).width - 8, H - 6);
     }
 
     function bindMapInteractions() {
