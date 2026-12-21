@@ -45,6 +45,15 @@
         x = Math.sin(phase * 0.65) * 195 * spread;
         y = (col.t - 0.5) * 235 * spread + Math.cos(phase * 2.2) * 16 * amp * spread;
         z = Math.cos(phase * 1.15) * (60 + amp * 165) * spread;
+      } else if (mode === 'waterfall') {
+        // True 3D Acoustic Waterfall Terrain: X = frequency, Y = amplitude peak, Z = scrolling time
+        x = (col.t - 0.5) * 340 * spread;
+        y = (-75 + amp * 230) * spread;
+        z = 140 * spread;
+        // Shift existing waterfall nodes backward along Z
+        for (let i = 0; i < state.nodes.length; i++) {
+          state.nodes[i].z -= 4.2 * spread;
+        }
       } else {
         // Classic Bioacoustic Spiral
         const angle = t * 1.45 + col.t * Math.PI * 2.2;
@@ -111,6 +120,30 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, viewW, viewH);
 
+      // Calibrated 3D spatial floor grid for depth perception
+      const floorY = -135 * state.spread;
+      const gridLim = 210 * state.spread;
+      ctx.strokeStyle = 'rgba(56, 228, 182, 0.055)';
+      ctx.lineWidth = 1;
+      for (let g = -gridLim; g <= gridLim; g += 70 * state.spread) {
+        const p1 = project(g, floorY, -gridLim);
+        const p2 = project(g, floorY, gridLim);
+        if (p1 && p2) {
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+        }
+        const q1 = project(-gridLim, floorY, g);
+        const q2 = project(gridLim, floorY, g);
+        if (q1 && q2) {
+          ctx.beginPath();
+          ctx.moveTo(q1.sx, q1.sy);
+          ctx.lineTo(q2.sx, q2.sy);
+          ctx.stroke();
+        }
+      }
+
       // Subtle 3D frequency altitude rings (1 kHz, 3 kHz, 6 kHz) for pitch orientation
       const ringRadius = 155 * state.spread;
       [1000, 3000, 6000].forEach((hz) => {
@@ -145,13 +178,23 @@
       }
 
       if (state.showLines && projected.length > 1) {
-        ctx.lineWidth = 0.85;
         for (let i = 1; i < projected.length; i++) {
           const a = projected[i - 1];
           const b = projected[i];
-          const lineAlpha = Math.min(a.alpha, b.alpha) * 0.42;
+          const lineAlpha = Math.min(a.alpha, b.alpha) * 0.46;
           if (lineAlpha < 0.02) continue;
-          ctx.strokeStyle = `hsla(${b.n.hue.toFixed(0)}, 85%, 65%, ${lineAlpha.toFixed(3)})`;
+
+          // Soft outer energy ribbon glow
+          ctx.lineWidth = 3.2;
+          ctx.strokeStyle = `hsla(${b.n.hue.toFixed(0)}, 90%, 60%, ${(lineAlpha * 0.24).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(a.p.sx, a.p.sy);
+          ctx.lineTo(b.p.sx, b.p.sy);
+          ctx.stroke();
+
+          // Crisp core filament
+          ctx.lineWidth = 0.95;
+          ctx.strokeStyle = `hsla(${b.n.hue.toFixed(0)}, 92%, 72%, ${lineAlpha.toFixed(3)})`;
           ctx.beginPath();
           ctx.moveTo(a.p.sx, a.p.sy);
           ctx.lineTo(b.p.sx, b.p.sy);
@@ -163,7 +206,8 @@
             const dy = b.n.y - c.n.y;
             const dz = b.n.z - c.n.z;
             if (dx * dx + dy * dy + dz * dz < 16500) {
-              ctx.strokeStyle = `hsla(${b.n.hue.toFixed(0)}, 80%, 60%, ${(lineAlpha * 0.45).toFixed(3)})`;
+              ctx.lineWidth = 0.8;
+              ctx.strokeStyle = `hsla(${b.n.hue.toFixed(0)}, 80%, 60%, ${(lineAlpha * 0.42).toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(b.p.sx, b.p.sy);
               ctx.lineTo(c.p.sx, c.p.sy);

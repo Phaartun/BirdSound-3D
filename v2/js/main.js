@@ -997,13 +997,21 @@
     });
   }
 
-  // 3D Geometry mode selector & FFT Spectrum overlay toggle
+  // 3D Geometry mode selector, Scientific Spectrogram Palette & FFT Spectrum overlay toggle
   document.querySelectorAll('[data-v3d-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.visualMode = btn.dataset.v3dMode || 'spiral';
       document.querySelectorAll('[data-v3d-mode]').forEach((b) => b.classList.toggle('on', b === btn));
       state.nodes.length = 0;
       renderer.seedInitialNodes();
+    });
+  });
+
+  document.querySelectorAll('[data-spec-palette]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pal = btn.dataset.specPalette || 'neon';
+      document.querySelectorAll('[data-spec-palette]').forEach((b) => b.classList.toggle('on', b === btn));
+      if (spec2D.setPalette) spec2D.setPalette(pal);
     });
   });
 

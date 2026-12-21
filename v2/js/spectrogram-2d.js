@@ -1,12 +1,44 @@
 (() => {
   const NS = (window.BioSound = window.BioSound || {});
 
+  // Scientific perceptual colormaps (Inferno & Viridis) + BioSound Neon
+  function sampleInferno(mag) {
+    const t = Math.max(0, Math.min(1, mag));
+    if (t < 0.25) {
+      const k = t / 0.25;
+      return `rgba(${Math.round(8 + k * 72)}, ${Math.round(6 + k * 10)}, ${Math.round(24 + k * 88)}, ${(0.25 + k * 0.55).toFixed(2)})`;
+    }
+    if (t < 0.55) {
+      const k = (t - 0.25) / 0.3;
+      return `rgba(${Math.round(80 + k * 135)}, ${Math.round(16 + k * 42)}, ${Math.round(112 - k * 45)}, ${(0.8 + k * 0.15).toFixed(2)})`;
+    }
+    if (t < 0.82) {
+      const k = (t - 0.55) / 0.27;
+      return `rgba(${Math.round(215 + k * 38)}, ${Math.round(58 + k * 122)}, ${Math.round(67 - k * 40)}, 0.96)`;
+    }
+    const k = (t - 0.82) / 0.18;
+    return `rgba(${Math.round(253 + k * 2)}, ${Math.round(180 + k * 72)}, ${Math.round(27 + k * 195)}, 1)`;
+  }
+
+  function sampleViridis(mag) {
+    const t = Math.max(0, Math.min(1, mag));
+    if (t < 0.33) {
+      const k = t / 0.33;
+      return `rgba(${Math.round(20 + k * 25)}, ${Math.round(18 + k * 72)}, ${Math.round(62 + k * 68)}, ${(0.3 + k * 0.55).toFixed(2)})`;
+    }
+    if (t < 0.68) {
+      const k = (t - 0.33) / 0.35;
+      return `rgba(${Math.round(45 - k * 10)}, ${Math.round(90 + k * 88)}, ${Math.round(130 - k * 15)}, 0.92)`;
+    }
+    const k = (t - 0.68) / 0.32;
+    return `rgba(${Math.round(35 + k * 215)}, ${Math.round(178 + k * 58)}, ${Math.round(115 - k * 75)}, 1)`;
+  }
+
   function createSpectrogram2D(canvasEl, hudEl, tonalityEl, filterRangeEl) {
     const ctx = canvasEl.getContext('2d');
     const W = canvasEl.width;
     const H = canvasEl.height;
 
-    // Offscreen waterfall buffer so live right-side FFT curve + gridlines stay crisp without smearing
     const wfCanvas = document.createElement('canvas');
     wfCanvas.width = W;
     wfCanvas.height = H;
@@ -18,6 +50,7 @@
     ctx.fillRect(0, 0, W, H);
 
     let showFftCurve = true;
+    let palette = 'neon'; // 'neon' | 'inferno' | 'viridis'
 
     function setFilterLabel(hpHz, lpHz) {
       if (!filterRangeEl) return;
@@ -34,6 +67,12 @@
       showFftCurve = Boolean(enabled);
     }
 
+    function setPalette(nextPalette) {
+      if (nextPalette === 'inferno' || nextPalette === 'viridis' || nextPalette === 'neon') {
+        palette = nextPalette;
+      }
+    }
+
     function clear() {
       wfCtx.fillStyle = '#04060a';
       wfCtx.fillRect(0, 0, W, H);
@@ -41,25 +80,40 @@
       ctx.fillRect(0, 0, W, H);
     }
 
+    function colorForMag(hz, mag) {
+      if (palette === 'inferno') return sampleInferno(mag);
+      if (palette === 'viridis') return sampleViridis(mag);
+      const col = NS.freqToColor(hz);
+      const alpha = Math.min(1, Math.pow(mag, 1.3) * 1.35);
+      const light = 22 + mag * 54;
+      return `hsla(${col.hue.toFixed(0)}, 95%, ${light.toFixed(0)}%, ${alpha.toFixed(2)})`;
+    }
+
     function drawOverlay(sample) {
       ctx.drawImage(wfCanvas, 0, 0);
 
-      // Subtle frequency reference gridlines (1 kHz, 3 kHz, 6 kHz)
       ctx.save();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 1;
+      // Calibrated scientific frequency gridlines (1 kHz, 3 kHz, 6 kHz) with subtle labels
+      ctx.font = '8px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
       [1000, 3000, 6000].forEach((hz) => {
         const col = NS.freqToColor(hz);
         const y = Math.round((1 - col.t) * (H - 1)) + 0.5;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(W, y);
         ctx.stroke();
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.fillText(`${hz / 1000}k`, 3, y - 1);
       });
 
-      // Live vertical FFT spectrum curve on the right 46px strip (aligned with waterfall frequency axis)
+      // Live vertical FFT spectrum curve on the right 54px strip (aligned with waterfall frequency axis)
       if (showFftCurve && sample.freqData && sample.freqData.length > 0) {
-        const stripW = 46;
+        const stripW = 54;
         const xBase = W - 1;
         const minF = 300;
         const maxF = 10000;
@@ -68,10 +122,34 @@
         const nyquist = (sample.sampleRate || 48000) / 2;
         const binHz = nyquist / sample.freqData.length;
 
-        ctx.fillStyle = 'rgba(4, 6, 10, 0.45)';
+        ctx.fillStyle = 'rgba(4, 6, 10, 0.52)';
         ctx.fillRect(W - stripW, 0, stripW, H);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.beginPath();
+        ctx.moveTo(W - stripW + 0.5, 0);
+        ctx.lineTo(W - stripW + 0.5, H);
+        ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(56, 228, 182, 0.9)';
+        const curveGrad = ctx.createLinearGradient(W - stripW, 0, W, 0);
+        curveGrad.addColorStop(0, palette === 'inferno' ? 'rgba(253, 180, 27, 0.35)' : 'rgba(56, 228, 182, 0.32)');
+        curveGrad.addColorStop(1, 'rgba(56, 228, 182, 0.04)');
+
+        ctx.beginPath();
+        ctx.moveTo(xBase, 0);
+        for (let y = 0; y < H; y += 2) {
+          const norm = 1 - y / (H - 1);
+          const hz = Math.exp(logMin + norm * logSpan);
+          const bin = Math.min(sample.freqData.length - 1, Math.max(1, Math.round(hz / binHz)));
+          const mag = sample.freqData[bin] / 255;
+          const px = xBase - mag * (stripW - 5);
+          ctx.lineTo(px, y);
+        }
+        ctx.lineTo(xBase, H);
+        ctx.closePath();
+        ctx.fillStyle = curveGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = palette === 'inferno' ? 'rgba(253, 195, 58, 0.95)' : 'rgba(56, 228, 182, 0.95)';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         for (let y = 0; y < H; y += 2) {
@@ -79,20 +157,24 @@
           const hz = Math.exp(logMin + norm * logSpan);
           const bin = Math.min(sample.freqData.length - 1, Math.max(1, Math.round(hz / binHz)));
           const mag = sample.freqData[bin] / 255;
-          const px = xBase - mag * (stripW - 4);
+          const px = xBase - mag * (stripW - 5);
           if (y === 0) ctx.moveTo(px, y);
           else ctx.lineTo(px, y);
         }
         ctx.stroke();
       }
 
-      // Live dominant frequency marker
+      // Live dominant frequency marker + glow
       if (sample.amp > 0.02 && sample.domFreq >= 300) {
         const col = NS.freqToColor(sample.domFreq);
         const py = Math.round((1 - col.t) * (H - 1));
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.beginPath();
+        ctx.arc(W - 5, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(W - 4, py, 2.3, 0, Math.PI * 2);
+        ctx.arc(W - 5, py, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -105,7 +187,6 @@
         tonalityEl.textContent = sample.amp > 0.01 ? `Tonal: ${sample.tonality}%` : 'Tonal: —';
       }
 
-      // Shift waterfall left by 1px
       wfCtx.drawImage(wfCanvas, 1, 0, W - 1, H, 0, 0, W - 1, H);
       wfCtx.fillStyle = '#04060a';
       wfCtx.fillRect(W - 1, 0, 1, H);
@@ -124,12 +205,9 @@
           const hz = Math.exp(logMin + norm * logSpan);
           const bin = Math.min(sample.freqData.length - 1, Math.max(1, Math.round(hz / binHz)));
           const mag = sample.freqData[bin] / 255;
-          if (mag < 0.08) continue;
+          if (mag < 0.07) continue;
 
-          const col = NS.freqToColor(hz);
-          const alpha = Math.min(1, Math.pow(mag, 1.35) * 1.35);
-          const light = 22 + mag * 52;
-          wfCtx.fillStyle = `hsla(${col.hue.toFixed(0)}, 95%, ${light.toFixed(0)}%, ${alpha.toFixed(2)})`;
+          wfCtx.fillStyle = colorForMag(hz, mag);
           wfCtx.fillRect(W - 1, y, 1, 1);
         }
       } else if (sample.amp > 0.04 && sample.domFreq >= minF) {
@@ -140,7 +218,7 @@
           const y = cy + dy;
           if (y < 0 || y >= H) continue;
           const falloff = Math.max(0, 1 - Math.abs(dy) / (spread + 0.5));
-          wfCtx.fillStyle = `hsla(${col.hue.toFixed(0)}, 95%, ${(35 + falloff * 38).toFixed(0)}%, ${(falloff * sample.amp * 1.4).toFixed(2)})`;
+          wfCtx.fillStyle = colorForMag(sample.domFreq, falloff * sample.amp * 1.1);
           wfCtx.fillRect(W - 1, y, 1, 1);
         }
       }
@@ -153,6 +231,7 @@
       setFilterLabel,
       setVisible,
       setFftOverlay,
+      setPalette,
       clear,
     };
   }
