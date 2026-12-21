@@ -31,7 +31,7 @@
       <div class="brand-title">
         <span class="status-dot" id="statusDot"></span>
         BioSound 3D
-        <span class="version-pill">v2.3</span>
+        <span class="version-pill">v2.4</span>
         <select id="langSelect" aria-label="Idioma / Language" style="background:rgba(15,23,42,0.85); color:var(--text); border:1px solid rgba(56,228,182,0.35); border-radius:999px; padding:2px 6px; font-size:10px; font-family:var(--mono); cursor:pointer;">
           <option value="pt">🇧🇷 PT</option>
           <option value="en">🇺🇸 EN</option>
@@ -224,11 +224,23 @@
         <input type="range" id="spreadSlider" min="0.5" max="1.8" step="0.1" value="1.0" />
       </div>
 
+      <div class="control-group">
+        <div class="control-row">
+          <span>Geometria 3D</span>
+        </div>
+        <div class="preset-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <button class="toggle-chip on" data-v3d-mode="spiral">Espiral</button>
+          <button class="toggle-chip" data-v3d-mode="ring">Anel 360°</button>
+          <button class="toggle-chip" data-v3d-mode="wave">Onda 3D</button>
+        </div>
+      </div>
+
       <div class="toggle-grid">
         <button class="toggle-chip on" id="toggleLabels">Rótulos de dados</button>
         <button class="toggle-chip on" id="toggleLines">Malha de linhas</button>
         <button class="toggle-chip on" id="toggleRotate">Auto-rotação</button>
         <button class="toggle-chip on" id="toggleSpecHud">Espectrograma 2D</button>
+        <button class="toggle-chip on" id="toggleFftCurve">Curva FFT ao vivo</button>
         <button class="toggle-chip" id="snapshotBtn">Salvar Foto 3D (PNG)</button>
         <button class="toggle-chip" id="toggleClear">Limpar pontos</button>
       </div>
@@ -424,6 +436,21 @@
         <button class="btn" id="cancelRenameBtn">Cancelar</button>
         <button class="btn active" id="saveRenameBtn">Salvar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Bioacoustic Characteristic Map Modal -->
+  <div class="modal-backdrop" id="birdMapModal">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="birdMapTitle">Mapa Característico da Espécie</h3>
+          <div class="identify-sub" id="birdMapSci">—</div>
+        </div>
+        <button class="btn" id="closeBirdMapBtn" style="padding:5px 9px;">Fechar</button>
+      </div>
+      <canvas id="birdMapCanvas" width="440" height="170" style="width:100%; height:auto; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:#05080f;"></canvas>
+      <div id="birdMapDetails" style="font-size:11.5px; color:var(--text-dim); line-height:1.45;"></div>
     </div>
   </div>
 
