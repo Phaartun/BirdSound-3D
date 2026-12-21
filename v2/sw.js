@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biosound-3d-v2.2.0';
+const CACHE_NAME = 'biosound-3d-v2.2.1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -60,19 +60,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static app assets: stale-while-revalidate
+  // Static app assets: network-first with offline cache fallback (avoids stale JS/HTML mismatches after deploy)
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });
