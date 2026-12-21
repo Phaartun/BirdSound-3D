@@ -628,37 +628,41 @@
         const prominence = Math.max(0, (maxVal - avgVal) / 255);
         const rawAmp = Math.min(1, prominence * 0.72 + bandRms * 0.95 + bandPeak * 0.22);
 
-        // Adaptive Bioacoustic Noise Gate (eliminates "cachoeira" waterfall hiss during pauses!)
+        // Adaptive Bioacoustic Noise Gate (reduces steady hiss smoothly without chopping bird syllables)
         if (noiseGateGain && audioCtx && state.mode !== 'demo') {
           if (state.noiseReduction || state.voiceFilter) {
-            // Slowly track steady ambient floor (waterfall hiss / wind / room tone)
-            if (bandRms < gateNoiseFloor) {
-              gateNoiseFloor = gateNoiseFloor * 0.92 + bandRms * 0.08;
-            } else {
-              gateNoiseFloor = gateNoiseFloor * 0.996 + bandRms * 0.004;
-            }
-
-            const minTonality = state.voiceFilter ? 58 : 42;
+            const minTonality = state.voiceFilter ? 34 : 24;
             const birdActive =
-              prominence > Math.max(0.11, gateNoiseFloor * 1.45) &&
+              (prominence > Math.max(0.055, gateNoiseFloor * 1.15) || bandPeak > Math.max(0.18, gateNoiseFloor * 2.4)) &&
               tonality >= minTonality &&
               domFreq >= effHp;
 
+            // Track ambient floor only when no bird is actively singing so loud songs don't raise the threshold
+            if (!birdActive) {
+              if (bandRms < gateNoiseFloor) {
+                gateNoiseFloor = gateNoiseFloor * 0.92 + bandRms * 0.08;
+              } else {
+                gateNoiseFloor = gateNoiseFloor * 0.992 + bandRms * 0.008;
+              }
+            }
+
             const nowMs = performance.now();
             if (birdActive) {
-              gateHoldUntil = nowMs + 190;
+              gateHoldUntil = nowMs + 680;
             }
-            const targetGain = nowMs <= gateHoldUntil ? 1.0 : 0.06; // -24 dB hiss suppression during silence
-            const tau = targetGain > gateCurrentGain ? 0.012 : 0.14;
-            gateCurrentGain = targetGain;
-            noiseGateGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, tau);
-          } else {
+            const targetGain = nowMs <= gateHoldUntil ? 1.0 : 0.22; // Gentle -13 dB floor prevents abrupt syllable cuts
+            if (Math.abs(targetGain - gateCurrentGain) > 0.01) {
+              const tau = targetGain > gateCurrentGain ? 0.006 : 0.36; // 6 ms instant attack, 360 ms smooth release
+              gateCurrentGain = targetGain;
+              noiseGateGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, tau);
+            }
+          } else if (gateCurrentGain !== 1.0) {
             gateCurrentGain = 1.0;
             noiseGateGain.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.03);
           }
         }
 
-        const amp = state.noiseReduction && gateCurrentGain < 0.2 && state.mode !== 'demo' ? rawAmp * 0.25 : rawAmp;
+        const amp = state.noiseReduction && gateCurrentGain < 0.3 && state.mode !== 'demo' ? rawAmp * 0.45 : rawAmp;
 
         if (state.recording && amp >= state.threshold && domFreq > 300) {
           recPeakHz = recPeakHz === 0 ? domFreq : recPeakHz * 0.85 + domFreq * 0.15;
