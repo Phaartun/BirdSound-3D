@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030406" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BioSound 3D" />
+  <meta name="description" content="Visualizador bioacústico 3D de cantos de aves com gravação de campo, espectrograma 2D, filtros espectrais e sons reais." />
+  <title>BioSound 3D — Visualizador Bioacústico de Aves</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <canvas id="stage" aria-label="Visualização 3D dos cantos de aves"></canvas>
+
+  <!-- Drag & Drop Audio Overlay -->
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-overlay-card">Solte o arquivo de áudio (.mp3, .wav, .ogg, .m4a) para visualizar em 3D</div>
+  </div>
+
+  <!-- Top Telemetry HUD -->
+  <header class="hud-top">
+    <div class="brand">
+      <div class="brand-title">
+        <span class="status-dot" id="statusDot"></span>
+        BioSound 3D
+        <span class="version-pill">v2</span>
+        <button class="install-pill" id="installAppBtn" style="display:none;" title="Instalar BioSound 3D como aplicativo">
+          Instalar App
+        </button>
+      </div>
+      <div class="brand-sub" id="modeBadge">PRÉVIA GENERATIVA (SEM ÁUDIO)</div>
+    </div>
+    <div class="telemetry">
+      <div><span class="dim">Amplitude:</span> <span id="ampVal">0.0000</span></div>
+      <div><span class="dim">Tempo:</span> <span id="timeVal">0.00s</span></div>
+      <div><span class="dim">Freq:</span> <span id="freqVal">— Hz</span></div>
+      <div class="telemetry-extra"><span class="dim">Centroide:</span> <span id="centroidVal">— Hz</span> · <span class="dim">Banda:</span> <span id="bandVal">—</span></div>
+    </div>
+  </header>
+
+  <!-- Live Species Frequency Match Banner -->
+  <div class="match-banner" id="matchBanner" title="Toque para abrir o banco de espécies"></div>
+
+  <!-- Playback bar for uploaded / real / recorded audio -->
+  <div class="audio-bar" id="audioBar">
+    <button class="btn" id="playPauseBtn" style="padding:5px 9px;" title="Tocar / Pausar">
+      <span class="btn-icon" id="playPauseIcon">
+        <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      </span>
+    </button>
+    <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" aria-label="Progresso do áudio" />
+    <span class="control-val" id="fileTimeVal">0:00</span>
+    <button class="btn" id="stopAudioBarBtn" style="padding:4px 7px; font-size:10px;" title="Encerrar reprodução">✕</button>
+  </div>
+
+  <!-- Live 2D Waterfall Spectrogram HUD -->
+  <aside class="spec-hud" id="specHud" aria-label="Espectrograma 2D em tempo real">
+    <div class="spec-hud-head">
+      <span>Espectrograma 2D</span>
+      <span class="spec-hud-meta" id="specTonalityVal">Tonal: —</span>
+      <button class="spec-close-btn" id="hideSpecBtn" title="Ocultar espectrograma">✕</button>
+    </div>
+    <canvas id="specCanvas" width="240" height="84"></canvas>
+    <div class="spec-hud-axis">
+      <span>300 Hz</span>
+      <span id="specFilterRange">Filtro 300–10k Hz</span>
+      <span>10 kHz</span>
+    </div>
+  </aside>
+
+  <!-- Right Vertical Frequency Scale -->
+  <aside class="freq-scale" aria-hidden="true">
+    <div class="freq-labels">
+      <span>10 kHz</span>
+      <span>6 kHz</span>
+      <span>3 kHz</span>
+      <span>1.2 kHz</span>
+      <span>300 Hz</span>
+    </div>
+    <div class="freq-bar-wrap">
+      <div class="freq-ref-band" id="freqRefBand"></div>
+      <div class="freq-pointer" id="freqPointer"></div>
+    </div>
+  </aside>
+
+  <!-- Bottom-left Species Info & Optional Thumbnail -->
+  <div class="species-corner">
+    <div class="thumb-box" id="thumbBox">
+      <img id="thumbImg" alt="Miniatura da ave" style="display:none;" />
+      <video id="thumbVideo" muted loop playsinline style="display:none;"></video>
+    </div>
+    <div class="species-meta" id="speciesMetaBtn" title="Toque para editar o nome da espécie">
+      <div class="species-name" id="speciesName">Sabiá-laranjeira (Prévia)</div>
+      <div class="species-sci" id="speciesSci">Turdus rufiventris · escolha uma espécie ou ative o Mic</div>
+    </div>
+  </div>
+
+  <!-- Settings / Library Drawer -->
+  <section class="drawer" id="drawer" aria-label="Configurações e biblioteca">
+    <div class="drawer-header">
+      <span class="drawer-title">Controles de Campo · BioSound 3D</span>
+      <button class="btn" id="closeDrawerBtn" style="padding:5px 9px;">Fechar</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="audio">Áudio &amp; Filtros</button>
+      <button class="tab-btn" data-tab="visual">Visual 3D</button>
+      <button class="tab-btn" data-tab="takes">Gravações (<span id="takeCount">0</span>)</button>
+      <button class="tab-btn" data-tab="species">Espécies</button>
+    </div>
+
+    <!-- Tab: Audio & Spectral Filters -->
+    <div class="tab-panel" id="tab-audio">
+      <div class="control-group">
+        <div class="control-row">
+          <span>Filtro corta-vento (High-Pass)</span>
+          <span class="control-val" id="hpVal">300 Hz</span>
+        </div>
+        <input type="range" id="hpSlider" min="20" max="2500" step="10" value="300" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <span>Filtro passa-baixa / corta-chiado (Low-Pass)</span>
+          <span class="control-val" id="lpVal">10000 Hz</span>
+        </div>
+        <input type="range" id="lpSlider" min="2500" max="12000" step="100" value="10000" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <span>Ganho do microfone (Campo / Aves distantes)</span>
+          <span class="control-val" id="micGainVal">2.2×</span>
+        </div>
+        <input type="range" id="micGainSlider" min="0.5" max="6.0" step="0.1" value="2.2" />
+        <div class="toggle-grid" style="margin-top:8px;">
+          <button class="toggle-chip on" id="toggleFilteredRec" title="Aplica corta-vento 24 dB/oct + compressor na gravação">Gravar sem vento (24 dB)</button>
+          <button class="toggle-chip on" id="toggleAutoIdentify" title="Mostra menu com 3 aves prováveis ao parar gravação">Identificar ao gravar</button>
+          <button class="toggle-chip" id="antiMotoBtn" title="Corta ruído grave de moto/trânsito abaixo de 1100 Hz preservando cantos de aves">Anti-Moto / Trânsito (1.1 kHz)</button>
+          <button class="toggle-chip" id="resetFilterBtn" title="Volta filtro padrão 300 Hz – 10 kHz">Filtro Padrão (300 Hz)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <span>Limiar de sensibilidade</span>
+          <span style="display:flex; align-items:center; gap:6px;">
+            <span class="control-val" id="threshVal">0.08 AUTO</span>
+            <button class="toggle-chip on" id="autoThreshBtn" style="padding:2px 7px; font-size:10px; border-radius:6px;">Auto</button>
+          </span>
+        </div>
+        <input type="range" id="threshSlider" min="0.02" max="0.45" step="0.01" value="0.08" />
+        <div style="font-family:var(--mono); font-size:9.5px; color:var(--text-muted); margin-top:4px;" id="noiseFloorLabel">Ruído base: calibrando…</div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <span>Síntese bioacústica offline (8 espécies)</span>
+        </div>
+        <div class="preset-grid preset-grid-4">
+          <button class="toggle-chip on" data-preset="sabia">Sabiá</button>
+          <button class="toggle-chip" data-preset="bemtevi">Bem-te-vi</button>
+          <button class="toggle-chip" data-preset="ticotico">Tico-tico</button>
+          <button class="toggle-chip" data-preset="sabiabarranco">S. barranco</button>
+          <button class="toggle-chip" data-preset="coleirinho">Coleirinho</button>
+          <button class="toggle-chip" data-preset="canario">Canário</button>
+          <button class="toggle-chip" data-preset="joaodebarro">João-de-b.</button>
+          <button class="toggle-chip" data-preset="corruira">Corruíra</button>
+        </div>
+      </div>
+
+      <div class="media-row">
+        <button class="btn" id="pickAudioBtn">
+          <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+          Subir Áudio
+        </button>
+        <button class="btn" id="pickThumbBtn">
+          <span class="btn-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+          Foto/Vídeo canto
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab: Visual 3D -->
+    <div class="tab-panel" id="tab-visual" style="display:none;">
+      <div class="control-group">
+        <div class="control-row">
+          <span>Tempo de vida dos nós (Lifetime)</span>
+          <span class="control-val" id="lifeVal">6.0 s</span>
+        </div>
+        <input type="range" id="lifeSlider" min="2" max="12" step="0.5" value="6" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <span>Escala da escultura</span>
+          <span class="control-val" id="spreadVal">1.0×</span>
+        </div>
+        <input type="range" id="spreadSlider" min="0.5" max="1.8" step="0.1" value="1.0" />
+      </div>
+
+      <div class="toggle-grid">
+        <button class="toggle-chip on" id="toggleLabels">Rótulos de dados</button>
+        <button class="toggle-chip on" id="toggleLines">Malha de linhas</button>
+        <button class="toggle-chip on" id="toggleRotate">Auto-rotação</button>
+        <button class="toggle-chip on" id="toggleSpecHud">Espectrograma 2D</button>
+        <button class="toggle-chip" id="snapshotBtn">Salvar Foto 3D (PNG)</button>
+        <button class="toggle-chip" id="toggleClear">Limpar pontos</button>
+      </div>
+    </div>
+
+    <!-- Tab: Species Database & Real Online Recordings -->
+    <div class="tab-panel" id="tab-species" style="display:none;">
+      <div class="xc-box">
+        <div class="xc-title-row">
+          <span>Gravações Reais Online (Wikimedia CC &amp; Xeno-canto)</span>
+          <a class="xc-link" href="https://xeno-canto.org/account" target="_blank" rel="noopener">Chave XC ↗</a>
+        </div>
+
+        <div class="source-switch">
+          <button class="toggle-chip on" id="srcCommonsBtn" style="padding:5px 8px; font-size:10.5px;">Busca Livre (Sem Chave)</button>
+          <button class="toggle-chip" id="srcXcBtn" style="padding:5px 8px; font-size:10.5px;">Xeno-canto API v3</button>
+        </div>
+
+        <div id="xcKeyArea" style="display:none; flex-direction:column; gap:6px;">
+          <div class="xc-row">
+            <input type="password" class="xc-input" id="xcApiKey" placeholder="Cole sua chave gratuita da API Xeno-canto v3..." autocomplete="off" />
+            <button class="btn" id="xcSaveKeyBtn" style="padding:6px 9px; font-size:11px;">Salvar</button>
+          </div>
+          <div class="xc-row">
+            <input type="text" class="xc-input" id="xcProxyInput" placeholder="Proxy CORS opcional (ex.: https://meu-worker.workers.dev/?url=)" autocomplete="off" />
+          </div>
+          <div class="xc-filters">
+            <button class="toggle-chip on" id="xcFilterBrazil" style="padding:4px 8px; font-size:10px;">Somente Brasil</button>
+            <button class="toggle-chip on" id="xcFilterQuality" style="padding:4px 8px; font-size:10px;">Qualidade A/B</button>
+          </div>
+        </div>
+
+        <div class="xc-row">
+          <input type="text" class="xc-input" id="xcQueryInput" placeholder="Ex.: Turdus rufiventris, Pitangus sulphuratus, XC142580..." style="font-family:var(--sans);" />
+          <button class="btn active" id="xcSearchBtn" style="padding:6px 10px; font-size:11px;">Buscar</button>
+        </div>
+
+        <div class="xc-status" id="xcStatus">Busca Livre carrega gravações reais (CC / Xeno-canto no Commons) direto no 3D sem precisar de chave.</div>
+        <div class="xc-results" id="xcResults"></div>
+      </div>
+
+      <div class="section-divider">Espécies brasileiras (Real + Síntese + Filtro)</div>
+      <input type="text" class="species-search" id="speciesSearch" placeholder="Filtrar espécie (ex.: Sabiá, Bem-te-vi, Coleirinho)..." />
+      <div class="species-list" id="speciesList"></div>
+
+      <div class="birdnet-note">
+        <strong>Dica de campo:</strong> cada cartão pode tocar a <strong>gravação real</strong> direto no 3D (com fallback automático para síntese bioacústica offline se você estiver em trilha sem internet). Para identificação automática por IA em campo, o próximo passo recomendado é o modelo <strong>BirdNET</strong>.
+      </div>
+    </div>
+
+    <!-- Tab: Saved Field Recordings (IndexedDB) -->
+    <div class="tab-panel" id="tab-takes" style="display:none;">
+      <div id="takeList" class="take-list">
+        <div class="empty-msg">Nenhuma gravação salva ainda.<br />Toque em <strong>Gravar</strong> no menu inferior para capturar cantos de aves ao vivo — eles ficam salvos no aparelho.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Primary Bottom Action Dock -->
+  <nav class="dock" aria-label="Ações principais">
+    <div class="dock-bar">
+      <button class="btn" id="micBtn" title="Ativar microfone ao vivo">
+        <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
+        <span>Mic</span>
+      </button>
+
+      <button class="btn" id="recBtn" title="Gravar canto ao vivo do microfone">
+        <span class="btn-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg></span>
+        <span id="recLabel">Gravar</span>
+      </button>
+
+      <button class="btn" id="demoBtn" title="Tocar canto da espécie selecionada (real ou síntese)">
+        <span class="btn-icon"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
+        <span id="demoLabel">Ouvir</span>
+      </button>
+
+      <button class="btn" id="resetCamBtn" title="Centralizar câmera 3D">
+        <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
+        <span class="btn-label-hide-sm">Câmera</span>
+      </button>
+
+      <button class="btn" id="speciesDockBtn" title="Abrir banco de espécies e gravações reais">
+        <span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="btn-label-hide-sm">Espécies</span>
+      </button>
+
+      <button class="btn" id="settingsBtn" title="Abrir filtros, visual e gravações">
+        <span class="btn-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>
+        <span>Ajustes</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Automatic Bird Identification Top-3 Modal (opens right after recording) -->
+  <div class="modal-backdrop" id="identifyModal">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="identifyTitle">Possíveis espécies detectadas</h3>
+          <div class="identify-sub" id="identifySub">Analisando gravação...</div>
+        </div>
+        <button class="btn" id="closeIdentifyBtn" style="padding:5px 9px;">Fechar</button>
+      </div>
+
+      <div class="identify-toolbar">
+        <button class="btn" id="playRecordedTakeBtn" style="padding:6px 10px; font-size:11px;">▶ Ouvir minha gravação</button>
+        <span class="identify-badge" id="identifyMethodBadge">Triagem Acústica Offline</span>
+      </div>
+
+      <div class="identify-metrics" id="identifyMetrics"></div>
+      <div class="identify-list" id="identifyList"></div>
+
+      <div class="ai-id-box">
+        <div class="xc-title-row">
+          <span>IA Avançada (todas as aves do Brasil · Gemini Áudio)</span>
+          <a class="xc-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Chave grátis ↗</a>
+        </div>
+        <div class="xc-row">
+          <input type="password" class="xc-input" id="geminiApiKeyInput" placeholder="Cole chave gratuita do Google AI Studio (opcional)..." autocomplete="off" />
+          <button class="btn" id="saveGeminiKeyBtn" style="padding:6px 9px; font-size:11px;">Salvar</button>
+          <button class="btn active" id="runAiIdentifyBtn" style="padding:6px 10px; font-size:11px;">Analisar IA</button>
+        </div>
+        <div class="xc-status" id="aiIdentifyStatus">Com a chave opcional do Gemini, a IA ouve o áudio real e sugere até 3 espécies de qualquer região do Brasil (incluindo espécies parecidas).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Species Modal -->
+  <div class="modal-backdrop" id="renameModal">
+    <div class="modal-card">
+      <h3>Identificar espécie / gravação</h3>
+      <input type="text" class="field-input" id="inputSpeciesName" placeholder="Ex.: Sabiá-laranjeira" />
+      <input type="text" class="field-input" id="inputSpeciesSci" placeholder="Ex.: Turdus rufiventris" />
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button class="btn" id="cancelRenameBtn">Cancelar</button>
+        <button class="btn active" id="saveRenameBtn">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <input type="file" id="audioFileInput" class="hidden-input" accept="audio/*" />
+  <input type="file" id="thumbFileInput" class="hidden-input" accept="image/*,video/*" />
+
+  <!-- Modular BioSound 3D Scripts (works both offline via file:// and hosted via HTTPS/GitHub Pages) -->
+  <script defer src="./js/species-db.js"></script>
+  <script defer src="./js/bird-synth.js"></script>
+  <script defer src="./js/bird-identifier.js"></script>
+  <script defer src="./js/audio-engine.js"></script>
+  <script defer src="./js/spectrogram-2d.js"></script>
+  <script defer src="./js/renderer-3d.js"></script>
+  <script defer src="./js/xenocanto.js"></script>
+  <script defer src="./js/pwa.js"></script>
+  <script defer src="./js/main.js"></script>
+</body>
+</html>
