@@ -187,8 +187,8 @@
       lpRec: 7500,
       preset: 'queroquero',
       xcQuery: 'Vanellus chilensis',
-      commonsFile: 'File:Vanellus_chilensis.ogg',
-      audioCredit: 'Wikimedia Commons (CC)',
+      commonsFile: 'File:Vanellus_Chilensis.ogg',
+      audioCredit: 'Eurico Zimbres · Wikimedia Commons (CC · Resende, RJ)',
     },
     {
       id: 'sanhaco',
